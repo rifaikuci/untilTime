@@ -2,30 +2,79 @@ import { Dimensions } from "react-native";
 const { width, height } = Dimensions.get("window");
 
 export const COLORS = {
+  primary: "#FF6B6B",
+  primaryLight: "#FF8E8E",
+  primaryDark: "#E84545",
+  secondary: "#1A535C",
+  secondaryLight: "#2B7A83",
+  accent: "#FFE66D",
 
-  primary: "#FF615F",
-  secondary: "#194868",
-
-  black: "#1E1F20",
+  black: "#1A1A2E",
   white: "#FFFFFF",
-  lightGray: "#F5F7F9",
-  lightGray2: '#FAFBFD',
-  gray: "#BEC1D2",
-  blue: '#42B0FF',
-  darkgray: '#898C95',
-  yellow: '#FFD573',
-  lightBlue: '#95A9B8',
-  darkgreen: '#008159',
-  peach: '#FF615F',
-  purple: '#8e44ad',
-  red: '#FF0000',
+  lightGray: "#F3F4F6",
+  lightGray2: "#F9FAFB",
+  gray: "#9CA3AF",
+  darkgray: "#4B5563",
+  blue: "#3B82F6",
+  yellow: "#F59E0B",
+  lightBlue: "#60A5FA",
+  darkgreen: "#10B981",
+  peach: "#FF6B6B",
+  purple: "#8B5CF6",
+  red: "#EF4444",
 };
 
 export const SIZES = {
-  baseContainerHorizontalMargin: width/20 ,
+  // Spacing
+  xs: 4,
+  sm: 8,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+
+  // Border radius
+  radiusSm: 8,
+  radiusMd: 12,
+  radiusLg: 16,
+  radiusXl: 24,
+  radiusFull: 9999,
+
+  // Font sizes
+  fontXs: 11,
+  fontSm: 13,
+  fontMd: 15,
+  fontLg: 17,
+  fontXl: 20,
+  fontXxl: 24,
+  fontDisplay: 48,
+
+  // Layout
+  baseContainerHorizontalMargin: width / 20,
   width,
-  height
+  height,
 };
 
-
-
+export const SHADOWS = {
+  small: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  medium: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  large: {
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    elevation: 8,
+  },
+};

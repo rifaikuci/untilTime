@@ -5,6 +5,7 @@ import UcButton from "./ucButton";
 import Loading from "./loading";
 import CardItem from "./cardItem";
 import ItemSettingsModal from "./itemSettingsModal";
+import AddCardItem from "./addCardItem";
 
 export  {
   Header,
@@ -13,5 +14,6 @@ export  {
   UcButton,
   Loading,
   CardItem,
-  ItemSettingsModal
+  ItemSettingsModal,
+  AddCardItem,
 }

@@ -1,34 +1,84 @@
 // InputText.js
-import React, { useRef } from "react";
-import { Text, TextInput, TouchableOpacity, View } from "react-native";
-import style from "./style";
+import React, { useRef, useState, useCallback } from "react";
+import { Text, TextInput, TouchableOpacity, Animated } from "react-native";
+import { useTheme } from "../../constants/ThemeContext";
+import { SIZES } from "../../constants/theme";
 
-const InputText = ({ placeHolderText, textStyle, value, label, labelStyle, onChangeText }) => {
+const InputText = ({ placeHolderText, textStyle, value, label, labelStyle, onChangeText, multiline = false }) => {
+  const { colors } = useTheme();
   const inputTextRef = useRef(null);
+  const [isFocused, setIsFocused] = useState(false);
+  const borderAnim = useRef(new Animated.Value(0)).current;
+
+  const handleFocus = useCallback(() => {
+    setIsFocused(true);
+    Animated.timing(borderAnim, {
+      toValue: 1,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, []);
+
+  const handleBlur = useCallback(() => {
+    setIsFocused(false);
+    Animated.timing(borderAnim, {
+      toValue: 0,
+      duration: 200,
+      useNativeDriver: false,
+    }).start();
+  }, []);
+
+  const borderColor = borderAnim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [colors.inputBorder, colors.inputFocusBorder],
+  });
 
   return (
     <TouchableOpacity
       activeOpacity={1}
-      style={style.body}
-      onPress={() => inputTextRef.current.focus()}
+      style={{ marginHorizontal: 16, marginBottom: 8 }}
+      onPress={() => inputTextRef.current?.focus()}
     >
       {label ? (
-        <Text style={[style.labelText, { ...labelStyle }]}>
+        <Text style={[{
+          fontSize: SIZES.fontSm,
+          fontWeight: '600',
+          color: isFocused ? colors.primary : colors.textSecondary,
+          marginBottom: 8,
+          letterSpacing: 0.3,
+          textTransform: 'uppercase',
+        }, labelStyle]}>
           {label}
         </Text>
       ) : null}
 
-      <View style={style.content}>
+      <Animated.View style={{
+        backgroundColor: colors.inputBackground,
+        borderWidth: 1.5,
+        borderColor: borderColor,
+        borderRadius: SIZES.radiusMd,
+        padding: 4,
+      }}>
         <TextInput
           ref={inputTextRef}
-          style={[style.textInput, { ...textStyle }]}
+          style={[{
+            fontSize: SIZES.fontMd,
+            color: colors.text,
+            padding: 12,
+            minHeight: multiline ? 100 : 44,
+          }, textStyle]}
           placeholder={placeHolderText}
+          placeholderTextColor={colors.textTertiary}
           value={value}
           onChangeText={onChangeText}
+          onFocus={handleFocus}
+          onBlur={handleBlur}
+          multiline={multiline}
+          textAlignVertical={multiline ? 'top' : 'center'}
         />
-      </View>
+      </Animated.View>
     </TouchableOpacity>
   );
 };
 
-export default InputText;
+export default React.memo(InputText);

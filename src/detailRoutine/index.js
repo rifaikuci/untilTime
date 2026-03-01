@@ -1,265 +1,233 @@
-import style from "./style";
-import { Alert, FlatList, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { CardItem, Header, InputCheckbox, InputText, Loading, UcButton } from "../../components";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
+import { FlatList, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { CardItem, Header, Loading } from "../../components";
 import createWebClient from "../../webClient";
 import Accordion from "react-native-collapsible/Accordion";
 import * as Animatable from "react-native-animatable";
-import { COLORS } from "../../constants/theme";
+import Icon from "react-native-vector-icons/Feather";
 import { showTimer } from "../../util/helper";
 import { useFocusEffect } from "@react-navigation/native";
-
-
+import { useTheme } from "../../constants/ThemeContext";
+import { SIZES, SHADOWS } from "../../constants/theme";
+import { USE_DUMMY_DATA, DummyAPI } from "../../util/dummyData";
 
 const DetailRoutine = (props) => {
-  const isLoading = useRef(false);
-  const [refresh, setRefresh] = useState(false);
+  const { colors } = useTheme();
+  const [isLoading, setIsLoading] = useState(true);
   const [activeSections, setActiveSections] = useState([]);
   const [timeType, setTimeType] = useState("DAILY");
   const [totalSeconds, setTotalSeconds] = useState(0);
   const [active, setActive] = useState(false);
   const [records, setRecords] = useState([]);
   const deviceId = props.route.params.deviceId;
-  const [routineTimesId,setRoutineTimesId] = useState(props.route.params.routineTimesId);
+  const [routineTimesId, setRoutineTimesId] = useState(props.route.params.routineTimesId);
 
-
-  const [data, setData]  = useState([]);
   const title = props.route.params.title;
   const routineId = props.route.params.id;
 
   useFocusEffect(
-    React.useCallback(() => {
-      fetchData(timeType).then(()=> {})
+    useCallback(() => {
+      fetchData(timeType);
     }, []),
   );
 
-
-
-
-
-  const fetchData = async  (timeTypeTemp) => {
+  const fetchData = async (timeTypeTemp) => {
     if (routineId) {
       try {
-        isLoading.current = true;
-        const WebClient = await createWebClient();
+        setIsLoading(true);
 
-        const response = await WebClient.post("", {
-          method: "getRoutineTimes",
-          routineId: routineId,
-          timeType: timeTypeTemp
-        });
+        if (USE_DUMMY_DATA) {
+          const data = await DummyAPI.getRoutineTimes(routineId, timeTypeTemp);
+          setTotalSeconds(data.totalSeconds || 0);
+          setActive(data.active === 1);
+          setRecords(data.records || []);
+        } else {
+          const WebClient = await createWebClient();
+          const response = await WebClient.post("", {
+            method: "getRoutineTimes",
+            routineId: routineId,
+            timeType: timeTypeTemp,
+          });
 
-        if(response.data) {
-          setTotalSeconds(response.data ? response.data.totalSeconds : 0)
-          setActive(response.data  &&  response.data.active == 1  ? true : false)
-          setRecords(response.data.records);
+          if (response.data) {
+            setTotalSeconds(response.data.totalSeconds || 0);
+            setActive(Number(response.data.active) === 1);
+            setRecords(response.data.records || []);
+          }
         }
-
-
       } catch (error) {
         console.error("Error using WebClient:", error);
       } finally {
-        isLoading.current = false;
-        setRefresh(!refresh);
-
+        setIsLoading(false);
       }
     }
-  }
-  if (isLoading.current) {
-    return <Loading />;
-  }
-
-  const handleDelete = async (routineId) => {
-
-    const WebClient = await createWebClient();
   };
 
-  const handleUpdateMainPage = async (routineId) => {
+  const handleDelete = async () => {};
+  const handleUpdateMainPage = async () => {};
+  const handleUpdate = () => {};
 
+  const handlePlay = async () => {
+    if (USE_DUMMY_DATA) {
+      const result = await DummyAPI.startRoutineTimes(routineId);
+      setRoutineTimesId(result.routineTimesId);
+      fetchData(timeType);
+      return;
+    }
     const WebClient = await createWebClient();
-
-  };
-
-  const handleUpdate = (item) => {
-    console.log(item.isMainPage, "item");
-  };
-
-  const handlePlay = async (item) => {
-
-
-    const WebClient = await createWebClient();
-
     const responseStart = await WebClient.post("", {
       method: "startRoutineTimes",
       routineId: routineId,
-      deviceId: deviceId
+      deviceId: deviceId,
     });
     setRoutineTimesId(responseStart.data.routineTimesId);
-    fetchData(timeType).then(()=> {});
-
-
-
+    fetchData(timeType);
   };
 
-
   const handleSave = async () => {
-
+    if (USE_DUMMY_DATA) {
+      await DummyAPI.finishRoutineTimes(routineId);
+      fetchData(timeType);
+      return;
+    }
     const WebClient = await createWebClient();
-
-    const responseStart = await WebClient.post("", {
+    await WebClient.post("", {
       method: "finishRoutineTimes",
       routineId: routineId,
       deviceId: deviceId,
       routineTimesId: routineTimesId,
     });
-
-    fetchData(timeType).then(()=> {});
+    fetchData(timeType);
   };
 
-
-  const handleRadioChange = (radioName) => {
-    fetchData(radioName).then(()=> {})
+  const handleRadioChange = useCallback((radioName) => {
     setTimeType(radioName);
-  };
+    fetchData(radioName);
+  }, []);
 
-  const subItemHandleDelete = (e) => {
-    console.log("silinecek");
-  };
-
-  const choosenButton = () => {
-    return (
-      <View style={style.radioInputs}>
-        <TouchableOpacity
-          style={[style.radio, timeType === "DAILY" && style.selectedRadio]}
-          onPress={() => handleRadioChange("DAILY")}
-        >
-          <Text style={style.name}>Bugün</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[style.radio, timeType === "LAST_SEVEN_DAY" && style.selectedRadio]}
-          onPress={() => handleRadioChange("LAST_SEVEN_DAY")}
-        >
-          <Text style={style.name}> 7 Gün</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[style.radio, timeType === "LAST_THIRTY_DAY" && style.selectedRadio]}
-          onPress={() => handleRadioChange("LAST_THIRTY_DAY")}
-        >
-          <Text style={style.name}> 30 Gün</Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[style.radio, timeType === "ALL" && style.selectedRadio]}
-          onPress={() => handleRadioChange("ALL")}
-        >
-          <Text style={style.name}>Tümü</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  };
-
-  const detailTimesList = () => {
-    return (
-      <View style={[{ ...style.topViewContainer }]}>
-
-        <ScrollView
-          style={style.detailTimesContainer}
-          contentContainerStyle={style.contentContainerStyle}
-          showsVerticalScrollIndicator={false}
-          showsHorizontalScrollIndicator={false}
-        >
-
-          <Accordion
-            activeSections={activeSections}
-            sections={records}
-            touchableComponent={TouchableOpacity}
-            renderHeader={renderHeader}
-            renderContent={renderContent}
-            duration={400}
-            onChange={(sections) => {
-              setActiveSections(sections.includes(undefined) ? [] : sections);
-            }}
-            renderAsFlatList={false}
-          />
-        </ScrollView>
-      </View>
-
-    );
-  };
+  const timeFilters = [
+    { key: "DAILY", label: "Bugün" },
+    { key: "LAST_SEVEN_DAY", label: "7 Gün" },
+    { key: "LAST_THIRTY_DAY", label: "30 Gün" },
+    { key: "ALL", label: "Tümü" },
+  ];
 
   function renderHeader(section, key, isActive) {
     return (
       <Animatable.View
-        duration={400}
-        style={
-          [{ ...style.listItemHeader }, { backgroundColor: COLORS.secondary }]}
+        duration={300}
+        style={{
+          backgroundColor: isActive ? colors.secondary : colors.card,
+          padding: 16,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: isActive ? SIZES.radiusSm : 0,
+          marginBottom: isActive ? 2 : 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
       >
-        <View>
-          <Text style={style.listItemHeaderText}>
-            {`${section.date}` + '   ('+showTimer(section.totalSeconds) + ')'}
+        <View style={{ flex: 1 }}>
+          <Text style={{
+            color: isActive ? colors.textInverse : colors.text,
+            fontSize: SIZES.fontMd,
+            fontWeight: '600',
+          }}>
+            📅 {section.date}
           </Text>
         </View>
-
-
+        <View style={{
+          backgroundColor: isActive ? 'rgba(255,255,255,0.2)' : colors.drawerActiveItem,
+          paddingHorizontal: 12,
+          paddingVertical: 4,
+          borderRadius: SIZES.radiusFull,
+        }}>
+          <Text style={{
+            color: isActive ? colors.textInverse : colors.primary,
+            fontSize: SIZES.fontSm,
+            fontWeight: '700',
+          }}>
+            {showTimer(section.totalSeconds)}
+          </Text>
+        </View>
+        <Icon
+          name={isActive ? 'chevron-up' : 'chevron-down'}
+          size={18}
+          color={isActive ? colors.textInverse : colors.icon}
+          style={{ marginLeft: 8 }}
+        />
       </Animatable.View>
     );
-  };
-  const subItemContent = (e) => {
+  }
+
+  function renderContent(section) {
     return (
-      <View style={style.subItemContentContainer} key={e.id}>
-        <View style={style.subItemTextContent}>
-          <Text style={style.subItemText}>
-            {e.startDate + "  ("+  showTimer(e.totalSeconds) +")"}
-          </Text>
-        </View>
-
-        {
-          /*
-           <View>
-          <TouchableOpacity onPress={(e)=>subItemHandleDelete(e)}>
-            <Icon name="trash" size={20} color={"#cc2d2d"} />
-          </TouchableOpacity>
-
-        </View>
-           */
-        }
-
-
-      </View>
-
-    );
-  };
-
-  function renderContent(section, _, isActive) {
-    return (
-      <Animatable.View
-        duration={400}
-      >
+      <Animatable.View duration={300} animation={activeSections.length ? "fadeIn" : undefined}>
         <FlatList
           scrollEnabled={false}
           data={section.items}
-          renderItem={({ item }) => subItemContent(item)}
+          renderItem={({ item }) => (
+            <View style={{
+              flexDirection: 'row',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              backgroundColor: colors.surface,
+              borderWidth: 1,
+              borderColor: colors.divider,
+              borderRadius: SIZES.radiusSm,
+              padding: 14,
+              marginLeft: 20,
+              marginBottom: 4,
+            }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Icon name="clock" size={14} color={colors.textSecondary} style={{ marginRight: 8 }} />
+                <Text style={{
+                  color: colors.text,
+                  fontSize: SIZES.fontSm,
+                  fontWeight: '400',
+                }}>
+                  {item.startDate}
+                </Text>
+              </View>
+              <View style={{
+                backgroundColor: colors.chipBg,
+                paddingHorizontal: 10,
+                paddingVertical: 3,
+                borderRadius: SIZES.radiusFull,
+              }}>
+                <Text style={{
+                  color: colors.primary,
+                  fontSize: SIZES.fontXs,
+                  fontWeight: '600',
+                }}>
+                  {showTimer(item.totalSeconds)}
+                </Text>
+              </View>
+            </View>
+          )}
           keyExtractor={(item, index) => `key-${index}`}
         />
       </Animatable.View>
     );
   }
 
+  if (isLoading) {
+    return <Loading />;
+  }
 
   return (
-    <SafeAreaView>
-      <View style={style.topViewContainer}>
-        <Header goBack={true} title={"Rutin Detay Bilgisi "} navigation={props.navigation} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ paddingHorizontal: SIZES.baseContainerHorizontalMargin }}>
+        <Header goBack={true} title={"Rutin Detay"} navigation={props.navigation} />
 
-        <View style={style.cardItemContainer}>
+        {/* Timer Card */}
+        <View style={{ marginBottom: 12 }}>
           <CardItem
             navigation={props.navigation}
             isDetail={true}
             settingsView={false}
-            item={{ title: title ,totalSeconds: totalSeconds, active: active }}
-            key={6}
+            item={{ title: title, totalSeconds: totalSeconds, active: active }}
             handleDelete={handleDelete}
             handleMainPage={handleUpdateMainPage}
             handleUpdate={handleUpdate}
@@ -267,12 +235,75 @@ const DetailRoutine = (props) => {
             handleSave={handleSave}
           />
         </View>
-
       </View>
 
-      {choosenButton()}
-      {detailTimesList()}
+      {/* Time Filter Tabs */}
+      <View style={{
+        flexDirection: 'row',
+        marginHorizontal: SIZES.baseContainerHorizontalMargin,
+        backgroundColor: colors.card,
+        borderRadius: SIZES.radiusMd,
+        padding: 4,
+        marginBottom: 12,
+        ...SHADOWS.small,
+      }}>
+        {timeFilters.map((filter) => (
+          <TouchableOpacity
+            key={filter.key}
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 12,
+              borderRadius: SIZES.radiusSm,
+              backgroundColor: timeType === filter.key ? colors.primary : 'transparent',
+            }}
+            onPress={() => handleRadioChange(filter.key)}
+          >
+            <Text style={{
+              fontSize: SIZES.fontSm,
+              fontWeight: timeType === filter.key ? '700' : '500',
+              color: timeType === filter.key ? colors.textInverse : colors.textSecondary,
+            }}>
+              {filter.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
 
+      {/* Records List */}
+      <View style={{ flex: 1, paddingHorizontal: SIZES.baseContainerHorizontalMargin }}>
+        {records.length === 0 ? (
+          <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+            <Text style={{ fontSize: 48, marginBottom: 12 }}>📊</Text>
+            <Text style={{
+              fontSize: SIZES.fontMd,
+              color: colors.textSecondary,
+              fontWeight: '500',
+            }}>
+              Bu dönem için kayıt bulunamadı
+            </Text>
+          </View>
+        ) : (
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={{ paddingBottom: 40 }}
+          >
+            <Accordion
+              activeSections={activeSections}
+              sections={records}
+              touchableComponent={TouchableOpacity}
+              renderHeader={renderHeader}
+              renderContent={renderContent}
+              duration={400}
+              onChange={(sections) => {
+                setActiveSections(sections.includes(undefined) ? [] : sections);
+              }}
+              renderAsFlatList={false}
+            />
+          </ScrollView>
+        )}
+      </View>
 
     </SafeAreaView>
   );

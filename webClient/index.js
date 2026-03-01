@@ -1,27 +1,50 @@
-// AxiosClient.js
+// WebClient.js - Singleton API Client
 
 import axios from 'axios';
 import { getDeviceInfo } from "../util/deviceInfo";
 
+let webClientInstance = null;
+
 const createWebClient = async () => {
+  if (webClientInstance) {
+    return webClientInstance;
+  }
+
   try {
     const deviceInfo = await getDeviceInfo();
 
-
-    const WebClient = axios.create({
+    webClientInstance = axios.create({
       baseURL: 'https://rifaikuci.com/untilTime/',
-    //  baseURL: 'http://192.168.1.43/rifaikuci.com/untilTime/',
-      timeout: 10000,
+      // baseURL: 'http://192.168.1.43/rifaikuci.com/untilTime/',
+      timeout: 15000,
       headers: {
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     });
 
-    return WebClient;
+    // Response interceptor for error handling
+    webClientInstance.interceptors.response.use(
+      (response) => response,
+      (error) => {
+        if (error.response) {
+          console.error('API Error:', error.response.status, error.response.data);
+        } else if (error.request) {
+          console.error('Network Error:', error.message);
+        }
+        return Promise.reject(error);
+      }
+    );
+
+    return webClientInstance;
   } catch (error) {
-    console.error('Error getting device info:', error);
+    console.error('Error creating WebClient:', error);
     throw error;
   }
+};
+
+// Reset the singleton (useful for logout/re-init)
+export const resetWebClient = () => {
+  webClientInstance = null;
 };
 
 export default createWebClient;
