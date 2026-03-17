@@ -1,164 +1,88 @@
 <?php
-/**
- * UntilTime API - Ana Giriş Noktası (Router)
- *
- * Tüm API istekleri bu dosyadan yönlendirilir.
- * İstekler JSON POST body içindeki "method" alanına göre yönlendirilir.
- */
-
 header('Content-Type: application/json; charset=utf-8');
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: POST, GET, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, device-id, app-version, user-agent, device-key, platform, platform-version, brand-model, X-Forwarded-For, mac-address');
+header('Access-Control-Allow-Headers: Content-Type, device-id, app-version, user-agent, device-key, platform, platform-version, brand-model, X-Forwarded-For, mac-address, push-token, notifications-enabled');
 
-// OPTIONS isteğini hemen yanıtla (CORS preflight)
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
     exit();
 }
 
-// Hata yönetimi
-set_error_handler(function ($severity, $message, $file, $line) {
-    throw new ErrorException($message, 0, $severity, $file, $line);
-});
+// ─── Veritabanı Bağlantınız (Kendi ayarlarınıza göre güncelleyin) ───
+$host = 'localhost';
+$dbName = 'untiltime_db';
+$username = 'root'; // Kendi cpanel / db kullanıcınız
+$password = '';     // Kendi şifreniz
+$charset = 'utf8mb4';
 
 try {
-    // Autoload
-    require_once __DIR__ . '/config/database.php';
-    require_once __DIR__ . '/middleware/DeviceAuth.php';
-    require_once __DIR__ . '/controllers/DeviceController.php';
-    require_once __DIR__ . '/controllers/RoutineController.php';
-    require_once __DIR__ . '/controllers/RoutineTimesController.php';
-
-    // JSON body'yi oku
-    $rawInput = file_get_contents('php://input');
-    $requestData = json_decode($rawInput, true);
-
-    if (!$requestData || !isset($requestData['method'])) {
-        sendResponse(['error' => 'Geçersiz istek. "method" alanı gereklidir.'], 400);
-    }
-
-    $method = $requestData['method'];
-
-    // Device bilgilerini al (header'dan)
-    $deviceAuth = new DeviceAuth();
-    $deviceHeaders = $deviceAuth->getDeviceHeaders();
-
-    // Controller'ları oluştur
-    $db = Database::getInstance()->getConnection();
-    $deviceController = new DeviceController($db);
-    $routineController = new RoutineController($db);
-    $routineTimesController = new RoutineTimesController($db);
-
-    // Method yönlendirme
-    switch ($method) {
-        // ─── Cihaz İşlemleri ───
-        case 'deviceControl':
-            $result = $deviceController->deviceControl($deviceHeaders);
-            sendResponse($result);
-            break;
-
-        // ─── Rutin İşlemleri ───
-        case 'saveRoutines':
-            $deviceInfo = $deviceController->deviceControl($deviceHeaders);
-            $result = $routineController->saveRoutine(
-                $deviceInfo['id'],
-                $requestData['title'] ?? '',
-                $requestData['isMainPage'] ?? 1
-            );
-            sendResponse($result);
-            break;
-
-        case 'getRoutines':
-            $result = $routineController->getRoutines(
-                $requestData['deviceId'] ?? 0
-            );
-            sendResponse($result);
-            break;
-
-        case 'getRoutinesMainPage':
-            $result = $routineController->getRoutinesMainPage(
-                $requestData['deviceId'] ?? 0
-            );
-            sendResponse($result);
-            break;
-
-        case 'getRoutineId':
-            $result = $routineController->getRoutineById(
-                $requestData['routineId'] ?? 0
-            );
-            sendResponse($result);
-            break;
-
-        case 'updateRoutine':
-            $result = $routineController->updateRoutine(
-                $requestData['routineId'] ?? 0,
-                $requestData['title'] ?? '',
-                $requestData['isMainPage'] ?? 1
-            );
-            sendResponse($result);
-            break;
-
-        case 'updateRoutineMainPage':
-            $result = $routineController->updateRoutineMainPage(
-                $requestData['routineId'] ?? 0
-            );
-            sendResponse($result);
-            break;
-
-        case 'deleteRoutine':
-            $result = $routineController->deleteRoutine(
-                $requestData['routineId'] ?? 0,
-                $requestData['deviceId'] ?? 0
-            );
-            sendResponse($result);
-            break;
-
-        // ─── Rutin Zaman İşlemleri ───
-        case 'startRoutineTimes':
-            $result = $routineTimesController->startRoutineTimes(
-                $requestData['routineId'] ?? 0,
-                $requestData['deviceId'] ?? 0
-            );
-            sendResponse($result);
-            break;
-
-        case 'finishRoutineTimes':
-            $result = $routineTimesController->finishRoutineTimes(
-                $requestData['routineId'] ?? 0,
-                $requestData['deviceId'] ?? 0,
-                $requestData['routineTimesId'] ?? 0
-            );
-            sendResponse($result);
-            break;
-
-        case 'getRoutineTimes':
-            $result = $routineTimesController->getRoutineTimes(
-                $requestData['routineId'] ?? 0,
-                $requestData['timeType'] ?? 'DAILY'
-            );
-            sendResponse($result);
-            break;
-
-        default:
-            sendResponse(['error' => "Bilinmeyen method: {$method}"], 404);
-            break;
-    }
-
-} catch (Exception $e) {
-    error_log("API Error: " . $e->getMessage());
-    sendResponse([
-        'error' => 'Sunucu hatası oluştu.',
-        'message' => $e->getMessage()
-    ], 500);
+    $db = new PDO("mysql:host={$host};dbname={$dbName};charset={$charset}", $username, $password);
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+    die(json_encode(['error' => 'Veritabanı bağlantısı kurulamadı.']));
 }
 
-/**
- * JSON yanıt gönder
- */
-function sendResponse($data, int $statusCode = 200): void {
-    http_response_code($statusCode);
-    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+// ─── Header'dan Cihaz Verilerini Al ───
+$headers = function_exists('getallheaders') ? getallheaders() : [];
+$normalizedHeaders = [];
+foreach ($headers as $key => $value) {
+    $normalizedHeaders[strtolower($key)] = $value;
+}
+
+$deviceId = $normalizedHeaders['device-id'] ?? '';
+$appVersion = $normalizedHeaders['app-version'] ?? '';
+$userAgent = $normalizedHeaders['user-agent'] ?? '';
+$platform = $normalizedHeaders['platform'] ?? '';
+$platformVersion = $normalizedHeaders['platform-version'] ?? '';
+$brandModel = $normalizedHeaders['brand-model'] ?? '';
+$ip = $_SERVER['REMOTE_ADDR'] ?? '';
+$macAddress = $normalizedHeaders['mac-address'] ?? '';
+$pushToken = $normalizedHeaders['push-token'] ?? null;
+$notificationsEnabled = isset($normalizedHeaders['notifications-enabled']) ? (int) $normalizedHeaders['notifications-enabled'] : 1;
+
+// ─── JSON POST / GET İsteğini Oku ───
+$json_data = file_get_contents('php://input');
+$requestData = json_decode($json_data, true);
+
+// Body'de (veya GET'de) method varsa oku
+$method = $requestData['method'] ?? $_GET['method'] ?? null;
+
+// ==========================================
+// YÖNLENDİRMELER (Includes)
+// ==========================================
+
+// 1. Cihaz İşlemleri (deviceControl)
+if ($method == "deviceControl") {
+    require_once 'devices/index.php';
     exit();
 }
 
+// 2. Diğer tüm işlemler için Cihazın Veritabanı ID'sine ihtiyacımız var:
+function getDeviceDbId($db, $deviceId) {
+    if (empty($deviceId)) return 0;
+    $stmt = $db->prepare("SELECT id FROM devices WHERE deviceId = :deviceId LIMIT 1");
+    $stmt->execute(['deviceId' => $deviceId]);
+    $res = $stmt->fetch();
+    return $res ? $res['id'] : 0;
+}
+$deviceDbId = getDeviceDbId($db, $deviceId);
+
+// 3. Rutin ve Süre İşlemleri
+$routineMethods = [
+    "saveRoutines", "getRoutines", "getRoutinesMainPage", "getRoutineId",
+    "updateRoutine", "updateRoutineMainPage", "deleteRoutine", "startRoutineTimes",
+    "finishRoutineTimes", "getRoutineTimes", "getRoutineStats", "updateDailyGoal"
+];
+
+if (in_array($method, $routineMethods)) {
+    require_once 'routines/index.php';
+    exit();
+}
+
+// ──────────────────────────────────────────
+// Method bulunamazsa dönecek cevap
+// ──────────────────────────────────────────
+echo json_encode(['error' => 'Geçersiz method belirtildi veya method bulunamadı.']);
+?>

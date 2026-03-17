@@ -10,6 +10,9 @@ import CustomDrawerContent from "./components/CustomDrawerContent";
 import { Loading } from "./components";
 import { USE_DUMMY_DATA } from "./util/dummyData";
 
+import NetInfo from '@react-native-community/netinfo';
+import { syncPendingData } from './util/syncService';
+
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();
 
@@ -79,6 +82,14 @@ function App() {
   const [isDeviceInfoLoaded, setIsDeviceInfoLoaded] = useState(false);
 
   useEffect(() => {
+    // İnternet durumunu dinle ve gelince sync et
+    const unsubscribeNetInfo = NetInfo.addEventListener(state => {
+      if (state.isConnected && state.isInternetReachable) {
+        console.log("İnternet bağlantısı geldi, Sync kontrol ediliyor...");
+        syncPendingData();
+      }
+    });
+
     const initializeApp = async () => {
       // Dummy data modunda direkt başlat
       if (USE_DUMMY_DATA) {
@@ -100,17 +111,37 @@ function App() {
             'brand-model': `${deviceInfo.deviceManufacturer}-${deviceInfo.model}`,
             'X-Forwarded-For': deviceInfo.ip,
             'mac-address': deviceInfo.macAddress,
+            'push-token': '', // İleride FCM/APNS token alınca burası dolacak
+            'notifications-enabled': 1
           };
+          
+          try {
+            // Cihazı backend'e kaydet veya güncelle
+            await axios.post('https://rifaikuci.com/untilTime/', {
+              method: 'deviceControl'
+            });
+            console.log("Cihaz başarıyla backend'e kaydedildi/kontrol edildi.");
+          } catch (apiError) {
+             console.error("Cihaz kaydedilirken API hatası:", apiError.response?.data || apiError.message);
+          }
+
           setIsDeviceInfoLoaded(true);
         } else {
           console.error("Device ID could not be obtained.");
+          // Eğer ID alamazsak bile uygulamanın kilitlenmemesi için true yapabiliriz
+          setIsDeviceInfoLoaded(true);
         }
       } catch (error) {
         console.error("An error occurred while obtaining device info:", error);
+        // Hata olsa bile offline giriş için
+        setIsDeviceInfoLoaded(true);
       }
     };
 
     initializeApp();
+
+    // Component unmount olduğunda listener'ı temizle
+    return () => unsubscribeNetInfo();
   }, []);
 
   return (

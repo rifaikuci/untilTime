@@ -9,80 +9,99 @@ CREATE DATABASE IF NOT EXISTS untiltime_db
 
 USE untiltime_db;
 
+-- ─── Kullanıcılar Tablosu ───
+CREATE TABLE IF NOT EXISTS `users` (
+  `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `shortName` VARCHAR(100) DEFAULT NULL,
+  `email` VARCHAR(255) DEFAULT NULL,
+  `phone` VARCHAR(20) DEFAULT NULL,
+  `isActive` TINYINT(1) NOT NULL DEFAULT 1,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_email` (`email`),
+  UNIQUE KEY `uk_phone` (`phone`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ─── Cihazlar Tablosu ───
 CREATE TABLE IF NOT EXISTS `devices` (
   `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `device_id` VARCHAR(255) NOT NULL COMMENT 'Cihazın benzersiz kimliği',
-  `app_version` VARCHAR(20) DEFAULT NULL,
-  `user_agent` TEXT DEFAULT NULL,
+  `userId` INT(11) UNSIGNED DEFAULT NULL COMMENT 'Giriş yapan kullanıcı ID',
+  `deviceId` VARCHAR(255) NOT NULL COMMENT 'Cihazın benzersiz kimliği',
+  `appVersion` VARCHAR(20) DEFAULT NULL,
+  `userAgent` TEXT DEFAULT NULL,
   `platform` VARCHAR(50) DEFAULT NULL COMMENT 'iOS / Android',
-  `platform_version` VARCHAR(20) DEFAULT NULL,
-  `brand_model` VARCHAR(100) DEFAULT NULL,
-  `ip_address` VARCHAR(45) DEFAULT NULL,
-  `mac_address` VARCHAR(50) DEFAULT NULL,
-  `last_login_at` DATETIME DEFAULT NULL,
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `platformVersion` VARCHAR(20) DEFAULT NULL,
+  `brandModel` VARCHAR(100) DEFAULT NULL,
+  `ipAddress` VARCHAR(45) DEFAULT NULL,
+  `macAddress` VARCHAR(50) DEFAULT NULL,
+  `pushToken` VARCHAR(255) DEFAULT NULL COMMENT 'Bildirim göndermek için FCM/APNS token',
+  `notificationsEnabled` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Bildirimlere izin verildi, 0=İzin yok',
+  `lastLoginAt` DATETIME DEFAULT NULL,
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uk_device_id` (`device_id`),
+  UNIQUE KEY `uk_deviceId` (`deviceId`),
   KEY `idx_platform` (`platform`),
-  KEY `idx_last_login` (`last_login_at`)
+  KEY `idx_lastLoginAt` (`lastLoginAt`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── Rutinler Tablosu ───
 CREATE TABLE IF NOT EXISTS `routines` (
   `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `device_id` INT(11) UNSIGNED NOT NULL COMMENT 'Cihaz ID (FK)',
+  `userId` INT(11) UNSIGNED DEFAULT NULL COMMENT 'Kullanıcıya aitse ID',
+  `deviceId` INT(11) UNSIGNED NOT NULL COMMENT 'Cihaz ID (FK)',
   `title` VARCHAR(255) NOT NULL COMMENT 'Rutin başlığı',
-  `is_main_page` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Ana sayfada göster, 0=Gizle',
-  `is_active` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Aktif, 0=Silindi (soft delete)',
-  `sort_order` INT(11) DEFAULT 0 COMMENT 'Sıralama',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `isMainPage` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Ana sayfada göster, 0=Gizle',
+  `isActive` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Aktif, 0=Silindi (soft delete)',
+  `sortOrder` INT(11) DEFAULT 0 COMMENT 'Sıralama',
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_device_id` (`device_id`),
-  KEY `idx_main_page` (`is_main_page`),
-  KEY `idx_active` (`is_active`),
-  KEY `idx_device_active` (`device_id`, `is_active`),
-  KEY `idx_device_active_main` (`device_id`, `is_active`, `is_main_page`),
-  CONSTRAINT `fk_routines_device` FOREIGN KEY (`device_id`) REFERENCES `devices` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+  KEY `idx_deviceId` (`deviceId`),
+  KEY `idx_isMainPage` (`isMainPage`),
+  KEY `idx_isActive` (`isActive`),
+  KEY `idx_deviceId_isActive` (`deviceId`, `isActive`),
+  KEY `idx_deviceId_isActive_isMainPage` (`deviceId`, `isActive`, `isMainPage`),
+  CONSTRAINT `fk_routines_device` FOREIGN KEY (`deviceId`) REFERENCES `devices` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── Rutin Hatırlatma Günleri Tablosu ───
+CREATE TABLE IF NOT EXISTS `routine_reminders` (
+  `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `routineId` INT(11) UNSIGNED NOT NULL COMMENT 'Rutin ID (FK)',
+  `dayOfWeek` TINYINT(1) NOT NULL COMMENT '0=Pazar, 1=Pazartesi, ..., 6=Cumartesi',
+  `reminderTime` TIME DEFAULT NULL COMMENT 'İsteğe bağlı hatırlatma saati',
+  `isActive` TINYINT(1) NOT NULL DEFAULT 1 COMMENT '1=Aktif, 0=Pasif',
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_routine_day` (`routineId`, `dayOfWeek`),
+  KEY `idx_routineId` (`routineId`),
+  KEY `idx_dayOfWeek` (`dayOfWeek`),
+  KEY `idx_isActive` (`isActive`),
+  CONSTRAINT `fk_reminder_routine` FOREIGN KEY (`routineId`) REFERENCES `routines` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ─── Rutin Zaman Kayıtları Tablosu ───
 CREATE TABLE IF NOT EXISTS `routine_times` (
   `id` INT(11) UNSIGNED NOT NULL AUTO_INCREMENT,
-  `routine_id` INT(11) UNSIGNED NOT NULL COMMENT 'Rutin ID (FK)',
-  `device_id` INT(11) UNSIGNED NOT NULL COMMENT 'Cihaz ID (FK)',
-  `start_date` DATETIME NOT NULL COMMENT 'Başlangıç zamanı',
-  `end_date` DATETIME DEFAULT NULL COMMENT 'Bitiş zamanı (NULL = hala çalışıyor)',
-  `total_seconds` INT(11) UNSIGNED DEFAULT 0 COMMENT 'Toplam süre (saniye)',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `updated_at` DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
+  `userId` INT(11) UNSIGNED DEFAULT NULL COMMENT 'Kullanıcıya aitse ID',
+  `routineId` INT(11) UNSIGNED NOT NULL COMMENT 'Rutin ID (FK)',
+  `deviceId` INT(11) UNSIGNED NOT NULL COMMENT 'Cihaz ID (FK)',
+  `startDate` DATETIME NOT NULL COMMENT 'Başlangıç zamanı',
+  `endDate` DATETIME DEFAULT NULL COMMENT 'Bitiş zamanı (NULL = hala çalışıyor)',
+  `totalSeconds` INT(11) UNSIGNED DEFAULT 0 COMMENT 'Toplam süre (saniye)',
+  `createdAt` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updatedAt` DATETIME DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `idx_routine_id` (`routine_id`),
-  KEY `idx_device_id` (`device_id`),
-  KEY `idx_start_date` (`start_date`),
-  KEY `idx_end_date` (`end_date`),
-  KEY `idx_routine_active` (`routine_id`, `end_date`),
-  KEY `idx_routine_date` (`routine_id`, `start_date`),
-  CONSTRAINT `fk_routine_times_routine` FOREIGN KEY (`routine_id`) REFERENCES `routines` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `fk_routine_times_device` FOREIGN KEY (`device_id`) REFERENCES `devices` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ─── API Loglama Tablosu (İsteğe bağlı) ───
-CREATE TABLE IF NOT EXISTS `api_logs` (
-  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `device_id` INT(11) UNSIGNED DEFAULT NULL,
-  `method` VARCHAR(100) NOT NULL,
-  `request_body` JSON DEFAULT NULL,
-  `response_code` SMALLINT DEFAULT NULL,
-  `ip_address` VARCHAR(45) DEFAULT NULL,
-  `user_agent` TEXT DEFAULT NULL,
-  `execution_time_ms` INT DEFAULT NULL,
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`id`),
-  KEY `idx_device_id` (`device_id`),
-  KEY `idx_method` (`method`),
-  KEY `idx_created_at` (`created_at`)
+  KEY `idx_routineId` (`routineId`),
+  KEY `idx_deviceId` (`deviceId`),
+  KEY `idx_startDate` (`startDate`),
+  KEY `idx_endDate` (`endDate`),
+  KEY `idx_routineId_endDate` (`routineId`, `endDate`),
+  KEY `idx_routineId_startDate` (`routineId`, `startDate`),
+  CONSTRAINT `fk_routine_times_routine` FOREIGN KEY (`routineId`) REFERENCES `routines` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_routine_times_device` FOREIGN KEY (`deviceId`) REFERENCES `devices` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

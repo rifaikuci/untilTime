@@ -6,7 +6,7 @@
  * Backend hazır olduğunda false yaparak gerçek API'ye geçebilirsiniz.
  */
 
-export const USE_DUMMY_DATA = true;
+export const USE_DUMMY_DATA = false;
 
 // ─── Dummy Veriler ───
 
@@ -16,7 +16,7 @@ let _nextRoutineTimesId = 100;
 const _dummyRoutines = [
   {
     id: 1,
-    title: "Yazılım Geliştirme",
+    title: "Yazılım Geliştirme TEST DENEMESİ OLACAKTIR",
     isMainPage: 1,
     active: false,
     totalSeconds: 0,
@@ -371,6 +371,7 @@ export const DummyAPI = {
     return {
       totalSeconds: routine?.active ? (routine.totalSeconds || 125) : totalSec,
       active: routine?.active ? 1 : 0,
+      activeRoutineTimesId: routine?.active ? (routine.routineTimesId || null) : null,
       records,
     };
   },

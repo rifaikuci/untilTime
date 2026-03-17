@@ -23,7 +23,16 @@ const DetailRoutine = (props) => {
   const [routineTimesId, setRoutineTimesId] = useState(props.route.params.routineTimesId);
 
   const title = props.route.params.title;
+  const emoji = props.route.params.emoji;
+  const routineColor = props.route.params.color || colors.primary;
   const routineId = props.route.params.id;
+
+  const timeFilters = [
+    { key: "DAILY", label: "Bugün" },
+    { key: "LAST_SEVEN_DAY", label: "7 Gün" },
+    { key: "LAST_THIRTY_DAY", label: "30 Gün" },
+    { key: "ALL", label: "Tümü" },
+  ];
 
   useFocusEffect(
     useCallback(() => {
@@ -40,6 +49,7 @@ const DetailRoutine = (props) => {
           const data = await DummyAPI.getRoutineTimes(routineId, timeTypeTemp);
           setTotalSeconds(data.totalSeconds || 0);
           setActive(data.active === 1);
+          setRoutineTimesId(data.activeRoutineTimesId ?? null);
           setRecords(data.records || []);
         } else {
           const WebClient = await createWebClient();
@@ -52,6 +62,7 @@ const DetailRoutine = (props) => {
           if (response.data) {
             setTotalSeconds(response.data.totalSeconds || 0);
             setActive(Number(response.data.active) === 1);
+            setRoutineTimesId(response.data.activeRoutineTimesId ?? null);
             setRecords(response.data.records || []);
           }
         }
@@ -91,12 +102,17 @@ const DetailRoutine = (props) => {
       return;
     }
     const WebClient = await createWebClient();
-    await WebClient.post("", {
+    const response = await WebClient.post("", {
       method: "finishRoutineTimes",
       routineId: routineId,
       deviceId: deviceId,
-      routineTimesId: routineTimesId,
+      routineTimesId: routineTimesId || 0,
     });
+
+    if (!response?.data?.success) {
+      console.warn("finishRoutineTimes failed:", response?.data?.message || response?.data);
+    }
+
     fetchData(timeType);
   };
 
@@ -104,13 +120,6 @@ const DetailRoutine = (props) => {
     setTimeType(radioName);
     fetchData(radioName);
   }, []);
-
-  const timeFilters = [
-    { key: "DAILY", label: "Bugün" },
-    { key: "LAST_SEVEN_DAY", label: "7 Gün" },
-    { key: "LAST_THIRTY_DAY", label: "30 Gün" },
-    { key: "ALL", label: "Tümü" },
-  ];
 
   function renderHeader(section, key, isActive) {
     return (
@@ -227,7 +236,7 @@ const DetailRoutine = (props) => {
             navigation={props.navigation}
             isDetail={true}
             settingsView={false}
-            item={{ title: title, totalSeconds: totalSeconds, active: active }}
+            item={{ title: title, emoji: emoji, color: routineColor, totalSeconds: totalSeconds, active: active }}
             handleDelete={handleDelete}
             handleMainPage={handleUpdateMainPage}
             handleUpdate={handleUpdate}
@@ -247,7 +256,9 @@ const DetailRoutine = (props) => {
         marginBottom: 12,
         ...SHADOWS.small,
       }}>
-        {timeFilters.map((filter) => (
+        {timeFilters.map((filter) => {
+          const selected = timeType === filter.key;
+          return (
           <TouchableOpacity
             key={filter.key}
             style={{
@@ -256,19 +267,19 @@ const DetailRoutine = (props) => {
               justifyContent: 'center',
               paddingVertical: 12,
               borderRadius: SIZES.radiusSm,
-              backgroundColor: timeType === filter.key ? colors.primary : 'transparent',
+              backgroundColor: selected ? colors.primary : 'transparent',
             }}
             onPress={() => handleRadioChange(filter.key)}
           >
             <Text style={{
-              fontSize: SIZES.fontSm,
-              fontWeight: timeType === filter.key ? '700' : '500',
-              color: timeType === filter.key ? colors.textInverse : colors.textSecondary,
+              fontWeight: selected ? '700' : '600',
+              color: selected ? colors.textInverse : colors.textSecondary,
             }}>
               {filter.label}
             </Text>
           </TouchableOpacity>
-        ))}
+          );
+        })}
       </View>
 
       {/* Records List */}

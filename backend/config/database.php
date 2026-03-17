@@ -1,57 +1,53 @@
 <?php
 /**
- * UntilTime API - Database Configuration
- *
- * PDO bağlantı yapılandırması
+ * Database Configuration
+ * Veritabanı bağlantı ayarları
  */
 
-class Database {
-    private static $instance = null;
-    private $connection;
+// PDO Bağlantısı (Önerilen)
+define('DB_HOST', 'localhost');
+define('DB_USER', 'root');
+define('DB_PASS', '');
+define('DB_NAME', 'untiltime');
+define('DB_PORT', 3306);
 
-    // Veritabanı bilgileri - kendi sunucunuza göre düzenleyin
-    private $host = 'localhost';
-    private $dbName = 'untiltime_db';
-    private $username = 'root';
-    private $password = '';
-    private $charset = 'utf8mb4';
-
-    private function __construct() {
-        try {
-            $dsn = "mysql:host={$this->host};dbname={$this->dbName};charset={$this->charset}";
-
-            $options = [
-                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-                PDO::ATTR_EMULATE_PREPARES   => false,
-                PDO::MYSQL_ATTR_INIT_COMMAND => "SET NAMES {$this->charset}",
-            ];
-
-            $this->connection = new PDO($dsn, $this->username, $this->password, $options);
-        } catch (PDOException $e) {
-            error_log("Database connection failed: " . $e->getMessage());
-            throw new Exception("Veritabanı bağlantısı kurulamadı.");
-        }
-    }
-
-    /**
-     * Singleton pattern - tek bir bağlantı nesnesi
-     */
-    public static function getInstance(): self {
-        if (self::$instance === null) {
-            self::$instance = new self();
-        }
-        return self::$instance;
-    }
-
-    /**
-     * PDO bağlantısını döndür
-     */
-    public function getConnection(): PDO {
-        return $this->connection;
-    }
-
-    // Klonlamayı engelle
-    private function __clone() {}
+try {
+    // PDO ile bağlantı
+    $dsn = "mysql:host=" . DB_HOST . ";port=" . DB_PORT . ";dbname=" . DB_NAME . ";charset=utf8mb4";
+    $db = new PDO($dsn, DB_USER, DB_PASS, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+} catch (PDOException $e) {
+    die(json_encode([
+        'success' => false,
+        'error' => 'Veritabanı bağlantı hatası: ' . $e->getMessage()
+    ]));
 }
+
+// API Response helper
+function apiResponse($success, $data = null, $message = null) {
+    $response = [
+        'success' => (bool)$success,
+    ];
+
+    if ($message) $response['message'] = $message;
+    if ($data) $response['data'] = $data;
+
+    return json_encode($response);
+}
+
+// Validation helper
+function validateRequired($fields, $data) {
+    $errors = [];
+    foreach ($fields as $field) {
+        if (!isset($data[$field]) || empty(trim((string)$data[$field]))) {
+            $errors[] = ucfirst(str_replace('_', ' ', $field)) . " zorunludur.";
+        }
+    }
+    return $errors;
+}
+
+?>
 

@@ -21,6 +21,9 @@ const CardItem = ({
   isDetail = false,
 }) => {
   const { colors } = useTheme();
+  const isActive = item?.active === true || item?.active === 1 || item?.active === "1";
+  const emoji = (typeof item?.emoji === 'string' && item.emoji.trim()) ? item.emoji : '⏱️';
+  const accentColor = item?.color ;
   const [timer, setTimer] = useState(item.totalSeconds || 0);
   const [timerString, setTimerString] = useState(showTimer(item.totalSeconds || 0));
   const scaleAnim = useRef(new Animated.Value(1)).current;
@@ -29,7 +32,7 @@ const CardItem = ({
 
   // Pulse animation for active timers
   useEffect(() => {
-    if (item.active) {
+    if (isActive) {
       const pulse = Animated.loop(
         Animated.sequence([
           Animated.timing(pulseAnim, {
@@ -49,11 +52,11 @@ const CardItem = ({
     } else {
       pulseAnim.setValue(1);
     }
-  }, [item.active]);
+  }, [isActive]);
 
   // Timer logic - fixed to avoid re-render loop
   useEffect(() => {
-    if (item.active) {
+    if (isActive) {
       intervalRef.current = setInterval(() => {
         setTimer((prev) => {
           const next = prev + 1;
@@ -68,7 +71,7 @@ const CardItem = ({
       setTimer(0);
       setTimerString(showTimer(0));
     }
-  }, [item.active, isDetail]);
+  }, [isActive, isDetail]);
 
   const handlePressIn = useCallback(() => {
     Animated.spring(scaleAnim, {
@@ -94,7 +97,7 @@ const CardItem = ({
         borderRadius: SIZES.radiusLg,
         marginVertical: 6,
         borderLeftWidth: 4,
-        borderLeftColor: item.active ? colors.timerActive : colors.primary,
+        borderLeftColor:   accentColor ,
         ...SHADOWS.medium,
         shadowColor: colors.shadow,
         overflow: 'hidden',
@@ -122,26 +125,30 @@ const CardItem = ({
         paddingBottom: 4,
       }}>
         <View style={{ flex: 1, marginRight: 12 }}>
-          <Text style={{
-            fontSize: SIZES.fontLg,
-            fontWeight: '600',
-            color: colors.text,
-            letterSpacing: 0.2,
-          }} numberOfLines={1}>
-            {item.title}
-          </Text>
-          {item.active && (
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Text style={{ fontSize: 20, marginRight: 8 }}>{emoji}</Text>
+            <Text style={{
+              flex: 1,
+              fontSize: SIZES.fontLg,
+              fontWeight: '600',
+              color: colors.text,
+              letterSpacing: 0.2,
+            }} numberOfLines={1}>
+              {item.title}
+            </Text>
+          </View>
+          {isActive && (
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 4 }}>
               <View style={{
                 width: 8,
                 height: 8,
                 borderRadius: 4,
-                backgroundColor: colors.timerActive,
+                backgroundColor: accentColor,
                 marginRight: 6,
               }} />
               <Text style={{
                 fontSize: SIZES.fontXs,
-                color: colors.timerActive,
+                color: accentColor,
                 fontWeight: '500',
               }}>
                 Çalışıyor
@@ -179,10 +186,10 @@ const CardItem = ({
         <Animated.Text style={{
           fontSize: isDetail ? SIZES.fontDisplay : 44,
           fontWeight: '300',
-          color: item.active ? colors.timerActive : colors.timerText,
+          color: accentColor,
           fontVariant: ['tabular-nums'],
           letterSpacing: 2,
-          transform: item.active ? [{ scale: pulseAnim }] : [],
+          transform: isActive ? [{ scale: pulseAnim }] : [],
         }}>
           {timerString}
         </Animated.Text>
@@ -195,7 +202,7 @@ const CardItem = ({
         paddingBottom: 18,
         gap: 16,
       }}>
-        {!item.active ? (
+        {!isActive ? (
           <TouchableOpacity
             onPress={() => handlePlay(item)}
             onPressIn={handlePressIn}
@@ -204,7 +211,7 @@ const CardItem = ({
               width: 52,
               height: 52,
               borderRadius: 26,
-              backgroundColor: colors.primary,
+              backgroundColor: accentColor,
               alignItems: 'center',
               justifyContent: 'center',
               ...SHADOWS.small,
@@ -221,7 +228,7 @@ const CardItem = ({
               width: 52,
               height: 52,
               borderRadius: 26,
-              backgroundColor: colors.timerActive,
+              backgroundColor: accentColor,
               alignItems: 'center',
               justifyContent: 'center',
               ...SHADOWS.small,

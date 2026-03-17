@@ -12,6 +12,8 @@ import { SIZES, SHADOWS } from "../../constants/theme";
 import { USE_DUMMY_DATA, DummyAPI } from "../../util/dummyData";
 import Icon from "react-native-vector-icons/Feather";
 
+import { addRoutineOfflineFirst } from "../../util/syncService";
+
 // ─── Sabitler ───
 const COLORS_PALETTE = [
   "#FF6B6B", "#6366F1", "#3B82F6", "#10B981", "#F59E0B",
@@ -174,14 +176,19 @@ const AddRoutine = (props) => {
           const result = await DummyAPI.saveRoutine(title.trim(), mainPage.current ? 1 : 0, getExtras());
           showAlert({ data: result }, "Rutin başarılı bir şekilde kaydedildi");
         } else {
-          const WebClient = await createWebClient();
-          const response = await WebClient.post("", {
-            method: "saveRoutines",
+          // Çevrimdışı destekli yeni ekleme fonksiyonumuz
+          debugger;
+          const result = await addRoutineOfflineFirst({
             title: title.trim(),
             isMainPage: mainPage.current ? 1 : 0,
-            ...getExtras(),
+            ...getExtras()
           });
-          showAlert(response, "Rutin başarılı bir şekilde kaydedildi");
+
+          if (result.isOffline) {
+            showAlert({ data: { success: true } }, "İnternet bağlantısı yok. Rutin cihaza eklendi, bağlantı gelince güncellenecek.");
+          } else {
+            showAlert({ data: { success: true } }, "Rutin başarılı bir şekilde kaydedildi");
+          }
         }
       } catch (error) {
         console.error("Error:", error);

@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.8",
+    "@react-native-async-storage/async-storage": "^2.2.0",
+    "@react-native-community/netinfo": "^9.5.0",
     "@react-navigation/drawer": "^7.9.2",
     "@react-navigation/native": "^7.1.31",
     "@react-navigation/stack": "^7.8.2",
@@ -23,7 +25,7 @@
     "react-native-animatable": "^1.4.0",
     "react-native-asset": "^2.2.9",
     "react-native-collapsible": "^1.6.2",
-    "react-native-device-info": "^15.0.2",
+    "react-native-device-info": "^14.0.4",
     "react-native-gesture-handler": "^2.30.0",
     "react-native-modal": "^14.0.0-rc.1",
     "react-native-reanimated": "^4.0.1",
