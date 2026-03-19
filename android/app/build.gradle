@@ -81,8 +81,8 @@ android {
         applicationId "com.rifaikuci.untiltime"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 7
-        versionName "0.0.1"
+        versionCode 10
+        versionName "1.0.0"
     }
     signingConfigs {
             release {

@@ -4,10 +4,18 @@ import { DrawerContentScrollView } from '@react-navigation/drawer';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme } from '../constants/ThemeContext';
 import { SIZES, SHADOWS } from '../constants/theme';
+import { getAppVersion } from '../util/deviceInfo';
 
 const CustomDrawerContent = (props) => {
   const { colors, isDark, toggleTheme } = useTheme();
   const { state, navigation } = props;
+  let appVersion = '0.0.0';
+
+  try {
+    appVersion = getAppVersion() || appVersion;
+  } catch (error) {
+    // Native module hiccup olmaması için güvenli fallback.
+  }
 
   const menuItems = [
     {
@@ -190,7 +198,7 @@ const CustomDrawerContent = (props) => {
           textAlign: 'center',
           marginTop: 16,
         }}>
-          UntilTime v1.0.0
+          UntilTime v{appVersion}
         </Text>
       </View>
     </SafeAreaView>
