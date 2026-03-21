@@ -1,75 +1,39 @@
-/**
- * Copyright (c) Meta Platforms, Inc. and affiliates.
- *
- * <p>This source code is licensed under the MIT license found in the LICENSE file in the root
- * directory of this source tree.
- */
 package com.rifaikuci.untiltime;
 
 import android.content.Context;
-import com.facebook.flipper.android.AndroidFlipperClient;
-import com.facebook.flipper.android.utils.FlipperUtils;
-import com.facebook.flipper.core.FlipperClient;
-import com.facebook.flipper.plugins.crashreporter.CrashReporterPlugin;
-import com.facebook.flipper.plugins.databases.DatabasesFlipperPlugin;
-import com.facebook.flipper.plugins.fresco.FrescoFlipperPlugin;
-import com.facebook.flipper.plugins.inspector.DescriptorMapping;
-import com.facebook.flipper.plugins.inspector.InspectorFlipperPlugin;
-import com.facebook.flipper.plugins.network.FlipperOkhttpInterceptor;
-import com.facebook.flipper.plugins.network.NetworkFlipperPlugin;
-import com.facebook.flipper.plugins.sharedpreferences.SharedPreferencesFlipperPlugin;
-import com.facebook.react.ReactInstanceEventListener;
+import android.util.Log;
 import com.facebook.react.ReactInstanceManager;
-import com.facebook.react.bridge.ReactContext;
-import com.facebook.react.modules.network.NetworkingModule;
-import okhttp3.OkHttpClient;
+import java.lang.reflect.Method;
 
 /**
- * Class responsible of loading Flipper inside your React Native application. This is the debug
- * flavor of it. Here you can add your own plugins and customize the Flipper setup.
+ * Optional Flipper bootstrap for debug builds.
+ *
+ * This class intentionally avoids direct Flipper imports so Android builds keep
+ * working even when Flipper dependencies are not present.
  */
 public class ReactNativeFlipper {
+  private static final String TAG = "ReactNativeFlipper";
+
   public static void initializeFlipper(Context context, ReactInstanceManager reactInstanceManager) {
-    if (FlipperUtils.shouldEnableFlipper(context)) {
-      final FlipperClient client = AndroidFlipperClient.getInstance(context);
+    try {
+      Class<?> flipperUtilsClass = Class.forName("com.facebook.flipper.android.utils.FlipperUtils");
+      Method shouldEnableMethod = flipperUtilsClass.getMethod("shouldEnableFlipper", Context.class);
+      Object shouldEnableResult = shouldEnableMethod.invoke(null, context);
+      boolean shouldEnable = shouldEnableResult instanceof Boolean && (Boolean) shouldEnableResult;
 
-      client.addPlugin(new InspectorFlipperPlugin(context, DescriptorMapping.withDefaults()));
-      client.addPlugin(new DatabasesFlipperPlugin(context));
-      client.addPlugin(new SharedPreferencesFlipperPlugin(context));
-      client.addPlugin(CrashReporterPlugin.getInstance());
+      if (!shouldEnable) return;
 
-      NetworkFlipperPlugin networkFlipperPlugin = new NetworkFlipperPlugin();
-      NetworkingModule.setCustomClientBuilder(
-          new NetworkingModule.CustomClientBuilder() {
-            @Override
-            public void apply(OkHttpClient.Builder builder) {
-              builder.addNetworkInterceptor(new FlipperOkhttpInterceptor(networkFlipperPlugin));
-            }
-          });
-      client.addPlugin(networkFlipperPlugin);
-      client.start();
+      Class<?> androidFlipperClientClass = Class.forName("com.facebook.flipper.android.AndroidFlipperClient");
+      Object client = androidFlipperClientClass.getMethod("getInstance", Context.class).invoke(null, context);
 
-      // Fresco Plugin needs to ensure that ImagePipelineFactory is initialized
-      // Hence we run if after all native modules have been initialized
-      ReactContext reactContext = reactInstanceManager.getCurrentReactContext();
-      if (reactContext == null) {
-        reactInstanceManager.addReactInstanceEventListener(
-            new ReactInstanceEventListener() {
-              @Override
-              public void onReactContextInitialized(ReactContext reactContext) {
-                reactInstanceManager.removeReactInstanceEventListener(this);
-                reactContext.runOnNativeModulesQueueThread(
-                    new Runnable() {
-                      @Override
-                      public void run() {
-                        client.addPlugin(new FrescoFlipperPlugin());
-                      }
-                    });
-              }
-            });
-      } else {
-        client.addPlugin(new FrescoFlipperPlugin());
-      }
+      // Start Flipper client if classes exist; if plugins are not on classpath it still stays safe.
+      Class<?> flipperClientClass = Class.forName("com.facebook.flipper.core.FlipperClient");
+      flipperClientClass.getMethod("start").invoke(client);
+    } catch (ClassNotFoundException ignored) {
+      Log.i(TAG, "Flipper classes are not on classpath. Skipping initialization.");
+    } catch (Throwable error) {
+      Log.w(TAG, "Flipper init failed. Continuing without Flipper.", error);
     }
   }
 }
+

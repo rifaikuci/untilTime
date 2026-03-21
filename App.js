@@ -11,7 +11,7 @@ import { Loading } from "./components";
 import { USE_DUMMY_DATA } from "./util/dummyData";
 
 import NetInfo from '@react-native-community/netinfo';
-import { syncPendingData } from './util/syncService';
+import { syncPendingData } from './util/syncService.js';
 
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();
