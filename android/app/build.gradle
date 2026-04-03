@@ -76,12 +76,12 @@ android {
 
     compileSdkVersion rootProject.ext.compileSdkVersion
 
-    namespace "com.rifaikuci.untiltime"
+    namespace "com.rifaikuci.untiltime.app"
     defaultConfig {
-        applicationId "com.rifaikuci.untiltime"
+        applicationId "com.rifaikuci.untiltime.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
+        versionCode 1
         versionName "1.0.0"
     }
     signingConfigs {

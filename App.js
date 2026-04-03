@@ -1,14 +1,23 @@
 import React, { useEffect, useState } from "react";
 import { createStackNavigator } from "@react-navigation/stack";
 import { NavigationContainer } from "@react-navigation/native";
-import { AddRoutine, DetailRoutine, FullRoutine, Home } from "./src";
+import {
+  AddRoutine,
+  AuthEntry,
+  DetailRoutine,
+  ForgotPassword,
+  FullRoutine,
+  Home,
+  Login,
+  Register,
+} from "./src";
 import { getDeviceInfo } from "./util/deviceInfo";
 import axios from 'axios';
 import { createDrawerNavigator } from "@react-navigation/drawer";
 import { ThemeProvider, useTheme } from "./constants/ThemeContext";
+import { AuthProvider, useAuth } from "./constants/AuthContext";
 import CustomDrawerContent from "./components/CustomDrawerContent";
 import { Loading } from "./components";
-import { USE_DUMMY_DATA } from "./util/dummyData";
 
 import NetInfo from '@react-native-community/netinfo';
 import { syncPendingData } from './util/syncService.js';
@@ -42,6 +51,11 @@ const Root = () => {
 
 const AppNavigator = () => {
   const { colors, isDark } = useTheme();
+  const { isReady: isAuthReady } = useAuth();
+
+  if (!isAuthReady) {
+    return <Loading />;
+  }
 
   const navigationTheme = {
     dark: isDark,
@@ -73,6 +87,10 @@ const AppNavigator = () => {
         <Stack.Screen name="Root" component={Root} />
         <Stack.Screen name="AddRoutine" component={AddRoutine} />
         <Stack.Screen name="DetailRoutine" component={DetailRoutine} />
+        <Stack.Screen name="AuthEntry" component={AuthEntry} />
+        <Stack.Screen name="AuthLogin" component={Login} />
+        <Stack.Screen name="AuthRegister" component={Register} />
+        <Stack.Screen name="AuthForgotPassword" component={ForgotPassword} />
       </Stack.Navigator>
     </NavigationContainer>
   );
@@ -91,11 +109,6 @@ function App() {
     });
 
     const initializeApp = async () => {
-      // Dummy data modunda direkt başlat
-      if (USE_DUMMY_DATA) {
-        setIsDeviceInfoLoaded(true);
-        return;
-      }
 
       try {
         const deviceInfo = await getDeviceInfo();
@@ -146,7 +159,9 @@ function App() {
 
   return (
     <ThemeProvider>
-      {isDeviceInfoLoaded ? <AppNavigator /> : <Loading />}
+      <AuthProvider>
+        {isDeviceInfoLoaded ? <AppNavigator /> : <Loading />}
+      </AuthProvider>
     </ThemeProvider>
   );
 }

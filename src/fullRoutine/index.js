@@ -5,7 +5,6 @@ import { AddCardItem, CardItem, Header, Loading } from "../../components";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES } from "../../constants/theme";
-import { USE_DUMMY_DATA, DummyAPI } from "../../util/dummyData";
 
 const normalizeRoutine = (item) => ({
   ...item,
@@ -39,23 +38,17 @@ const FullRoutine = (props) => {
     try {
       if (showMainLoader) setIsLoading(true);
 
-      if (USE_DUMMY_DATA) {
-        deviceInfo.current = await DummyAPI.deviceControl();
-        routines.current = (await DummyAPI.getRoutines()).map(normalizeRoutine);
-        setRefreshTick((prev) => prev + 1);
-      } else {
-        const WebClient = await createWebClient();
-        const response = await WebClient.post("", { method: "deviceControl" });
-        deviceInfo.current = response.data;
+      const WebClient = await createWebClient();
+      const response = await WebClient.post("", { method: "deviceControl" });
+      deviceInfo.current = response.data;
 
-        if (response.data.id) {
-          const routineResponse = await WebClient.post("", {
-            method: "getRoutines",
-            deviceId: response.data.id,
-          });
-          routines.current = (routineResponse.data || []).map(normalizeRoutine);
-          setRefreshTick((prev) => prev + 1);
-        }
+      if (response.data.id) {
+        const routineResponse = await WebClient.post("", {
+          method: "getRoutines",
+          deviceId: response.data.id,
+        });
+        routines.current = (routineResponse.data || []).map(normalizeRoutine);
+        setRefreshTick((prev) => prev + 1);
       }
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -77,13 +70,6 @@ const FullRoutine = (props) => {
   }, [fetchData]);
 
   const handleDelete = useCallback(async (routineId) => {
-    if (USE_DUMMY_DATA) {
-      await DummyAPI.deleteRoutine(routineId);
-      routines.current = (await DummyAPI.getRoutines()).map(normalizeRoutine);
-      setModalVisible(false);
-      setRefreshTick((prev) => prev + 1);
-      return;
-    }
     const WebClient = await createWebClient();
     const responseDelete = await WebClient.post("", {
       method: "deleteRoutine",
@@ -102,13 +88,6 @@ const FullRoutine = (props) => {
   }, []);
 
   const handleUpdateMainPage = useCallback(async (routineId) => {
-    if (USE_DUMMY_DATA) {
-      await DummyAPI.updateRoutineMainPage(routineId);
-      routines.current = (await DummyAPI.getRoutines()).map(normalizeRoutine);
-      setModalVisible(false);
-      setRefreshTick((prev) => prev + 1);
-      return;
-    }
     const WebClient = await createWebClient();
     const responseUpdate = await WebClient.post("", {
       method: "updateRoutineMainPage",
@@ -136,15 +115,6 @@ const FullRoutine = (props) => {
   }, [props.navigation]);
 
   const handlePlay = useCallback(async (item) => {
-    if (USE_DUMMY_DATA) {
-      const result = await DummyAPI.startRoutineTimes(item.id);
-      patchRoutineInList(item.id, {
-        active: true,
-        routineTimesId: result.routineTimesId,
-        totalSeconds: Number(item.totalSeconds || 0),
-      });
-      return;
-    }
     const WebClient = await createWebClient();
     const responseStart = await WebClient.post("", {
       method: "startRoutineTimes",
@@ -161,11 +131,6 @@ const FullRoutine = (props) => {
   }, [patchRoutineInList]);
 
   const handleSave = useCallback(async (item) => {
-    if (USE_DUMMY_DATA) {
-      await DummyAPI.finishRoutineTimes(item.id);
-      patchRoutineInList(item.id, { totalSeconds: 0, active: false, routineTimesId: null });
-      return;
-    }
     const WebClient = await createWebClient();
     const responseStart = await WebClient.post("", {
       method: "finishRoutineTimes",

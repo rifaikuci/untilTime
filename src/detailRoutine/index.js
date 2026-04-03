@@ -9,7 +9,6 @@ import { showTimer } from "../../util/helper";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES, SHADOWS } from "../../constants/theme";
-import { USE_DUMMY_DATA, DummyAPI } from "../../util/dummyData";
 
 const DetailRoutine = (props) => {
   const { colors } = useTheme();
@@ -45,26 +44,18 @@ const DetailRoutine = (props) => {
       try {
         setIsLoading(true);
 
-        if (USE_DUMMY_DATA) {
-          const data = await DummyAPI.getRoutineTimes(routineId, timeTypeTemp);
-          setTotalSeconds(data.totalSeconds || 0);
-          setActive(data.active === 1);
-          setRoutineTimesId(data.activeRoutineTimesId ?? null);
-          setRecords(data.records || []);
-        } else {
-          const WebClient = await createWebClient();
-          const response = await WebClient.post("", {
-            method: "getRoutineTimes",
-            routineId: routineId,
-            timeType: timeTypeTemp,
-          });
+        const WebClient = await createWebClient();
+        const response = await WebClient.post("", {
+          method: "getRoutineTimes",
+          routineId: routineId,
+          timeType: timeTypeTemp,
+        });
 
-          if (response.data) {
-            setTotalSeconds(response.data.totalSeconds || 0);
-            setActive(Number(response.data.active) === 1);
-            setRoutineTimesId(response.data.activeRoutineTimesId ?? null);
-            setRecords(response.data.records || []);
-          }
+        if (response.data) {
+          setTotalSeconds(response.data.totalSeconds || 0);
+          setActive(Number(response.data.active) === 1);
+          setRoutineTimesId(response.data.activeRoutineTimesId ?? null);
+          setRecords(response.data.records || []);
         }
       } catch (error) {
         console.error("Error using WebClient:", error);
@@ -79,12 +70,6 @@ const DetailRoutine = (props) => {
   const handleUpdate = () => {};
 
   const handlePlay = async () => {
-    if (USE_DUMMY_DATA) {
-      const result = await DummyAPI.startRoutineTimes(routineId);
-      setRoutineTimesId(result.routineTimesId);
-      fetchData(timeType);
-      return;
-    }
     const WebClient = await createWebClient();
     const responseStart = await WebClient.post("", {
       method: "startRoutineTimes",
@@ -96,11 +81,6 @@ const DetailRoutine = (props) => {
   };
 
   const handleSave = async () => {
-    if (USE_DUMMY_DATA) {
-      await DummyAPI.finishRoutineTimes(routineId);
-      fetchData(timeType);
-      return;
-    }
     const WebClient = await createWebClient();
     const response = await WebClient.post("", {
       method: "finishRoutineTimes",

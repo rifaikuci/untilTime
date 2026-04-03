@@ -1,4 +1,4 @@
-package com.rifaikuci.untiltime;
+package com.rifaikuci.untiltime.app;
 
 
 import com.facebook.react.ReactActivity

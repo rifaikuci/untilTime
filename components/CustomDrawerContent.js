@@ -3,11 +3,13 @@ import { View, Text, TouchableOpacity, Switch, SafeAreaView } from 'react-native
 import { DrawerContentScrollView } from '@react-navigation/drawer';
 import Icon from 'react-native-vector-icons/Feather';
 import { useTheme } from '../constants/ThemeContext';
+import { useAuth } from '../constants/AuthContext';
 import { SIZES, SHADOWS } from '../constants/theme';
 import { getAppVersion } from '../util/deviceInfo';
 
 const CustomDrawerContent = (props) => {
   const { colors, isDark, toggleTheme } = useTheme();
+  const { user, isAuthenticated, logout } = useAuth();
   const { state, navigation } = props;
   let appVersion = '0.0.0';
 
@@ -37,6 +39,20 @@ const CustomDrawerContent = (props) => {
       description: 'Yeni rutin oluştur',
     },
   ];
+
+  const openAuthFlow = () => {
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.navigate('AuthEntry');
+    } else {
+      navigation.navigate('AuthEntry');
+    }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    navigation.closeDrawer();
+  };
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.drawerBackground }}>
@@ -153,6 +169,39 @@ const CustomDrawerContent = (props) => {
         paddingHorizontal: 24,
         paddingVertical: 20,
       }}>
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderRadius: SIZES.radiusMd,
+            padding: 14,
+            marginBottom: 12,
+            ...SHADOWS.small,
+          }}
+        >
+          <Text style={{ color: colors.text, fontWeight: '700', marginBottom: 2 }}>
+            {isAuthenticated ? `${user?.firstName || ''} ${user?.lastName || ''}`.trim() : 'Misafir Modu'}
+          </Text>
+          <Text style={{ color: colors.textSecondary, fontSize: SIZES.fontXs, marginBottom: 10 }}>
+            {isAuthenticated ? (user?.email || user?.phone || 'Giriş yapıldı') : 'Hesap olmadan uygulamayı kullanabilirsin.'}
+          </Text>
+
+          <TouchableOpacity
+            onPress={isAuthenticated ? handleLogout : openAuthFlow}
+            activeOpacity={0.7}
+            style={{
+              backgroundColor: isAuthenticated ? colors.error : colors.primary,
+              borderRadius: SIZES.radiusSm,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 10,
+            }}
+          >
+            <Text style={{ color: colors.textInverse, fontWeight: '700' }}>
+              {isAuthenticated ? 'Çıkış Yap' : 'Giriş Yap / Kayıt Ol'}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
         <TouchableOpacity
           onPress={toggleTheme}
           activeOpacity={0.7}

@@ -4,7 +4,16 @@ import { Text, TextInput, TouchableOpacity, Animated } from "react-native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES } from "../../constants/theme";
 
-const InputText = ({ placeHolderText, textStyle, value, label, labelStyle, onChangeText, multiline = false }) => {
+const InputText = ({
+  placeHolderText,
+  textStyle,
+  value,
+  label,
+  labelStyle,
+  onChangeText,
+  multiline = false,
+  trimOnBlur = false,
+}) => {
   const { colors } = useTheme();
   const inputTextRef = useRef(null);
   const [isFocused, setIsFocused] = useState(false);
@@ -20,13 +29,20 @@ const InputText = ({ placeHolderText, textStyle, value, label, labelStyle, onCha
   }, []);
 
   const handleBlur = useCallback(() => {
+    if (trimOnBlur && typeof value === "string") {
+      const trimmedValue = value.trim();
+      if (trimmedValue !== value) {
+        onChangeText(trimmedValue);
+      }
+    }
+
     setIsFocused(false);
     Animated.timing(borderAnim, {
       toValue: 0,
       duration: 200,
       useNativeDriver: false,
     }).start();
-  }, []);
+  }, [borderAnim, onChangeText, trimOnBlur, value]);
 
   const borderColor = borderAnim.interpolate({
     inputRange: [0, 1],

@@ -1,7 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import createWebClient from "../webClient";
-import { USE_DUMMY_DATA, DummyAPI } from "./dummyData";
 
 const PENDING_ROUTINES_KEY = "@untiltime/pending_routines";
 
@@ -62,16 +61,6 @@ const sendRoutineToApi = async (payload) => {
 };
 
 export const addRoutineOfflineFirst = async (routinePayload) => {
-  if (USE_DUMMY_DATA) {
-    const result = await DummyAPI.saveRoutine(
-      routinePayload.title,
-      routinePayload.isMainPage,
-      routinePayload,
-    );
-
-    return { success: !!result?.success, isOffline: false, data: result };
-  }
-
   const online = await isOnline();
 
   if (!online) {
@@ -93,7 +82,6 @@ export const addRoutineOfflineFirst = async (routinePayload) => {
 };
 
 export const syncPendingData = async () => {
-  if (USE_DUMMY_DATA) return { synced: 0, pending: 0 };
 
   const online = await isOnline();
   if (!online) {

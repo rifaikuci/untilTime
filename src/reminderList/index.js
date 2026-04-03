@@ -5,7 +5,6 @@ import { AddCardItem, CardItem, Header, Loading } from "../../components";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES } from "../../constants/theme";
-import { USE_DUMMY_DATA, DummyAPI } from "../../util/dummyData";
 
 const ReminderList = (props) => {
   const { colors } = useTheme();
@@ -25,23 +24,17 @@ const ReminderList = (props) => {
     try {
       if (showMainLoader) setIsLoading(true);
 
-      if (USE_DUMMY_DATA) {
-        deviceInfo.current = await DummyAPI.deviceControl();
-        routines.current = await DummyAPI.getRoutines();
-        setRefresh(prev => !prev);
-      } else {
-        const WebClient = await createWebClient();
-        const response = await WebClient.post("", { method: "deviceControl" });
-        deviceInfo.current = response.data;
+      const WebClient = await createWebClient();
+      const response = await WebClient.post("", { method: "deviceControl" });
+      deviceInfo.current = response.data;
 
-        if (response.data.id) {
-          const routineResponse = await WebClient.post("", {
-            method: "getRoutines",
-            deviceId: response.data.id,
-          });
-          routines.current = routineResponse.data;
-          setRefresh(prev => !prev);
-        }
+      if (response.data.id) {
+        const routineResponse = await WebClient.post("", {
+          method: "getRoutines",
+          deviceId: response.data.id,
+        });
+        routines.current = routineResponse.data;
+        setRefresh(prev => !prev);
       }
     } catch (error) {
       console.error("Error fetching data:", error);
@@ -63,13 +56,6 @@ const ReminderList = (props) => {
   }, [fetchData]);
 
   const handleDelete = useCallback(async (routineId) => {
-    if (USE_DUMMY_DATA) {
-      await DummyAPI.deleteRoutine(routineId);
-      routines.current = await DummyAPI.getRoutines();
-      setModalVisible(false);
-      setRefresh(prev => !prev);
-      return;
-    }
     const WebClient = await createWebClient();
     const responseDelete = await WebClient.post("", {
       method: "deleteRoutine",
@@ -89,13 +75,6 @@ const ReminderList = (props) => {
   }, []);
 
   const handleUpdateMainPage = useCallback(async (routineId) => {
-    if (USE_DUMMY_DATA) {
-      await DummyAPI.updateRoutineMainPage(routineId);
-      routines.current = await DummyAPI.getRoutines();
-      setModalVisible(false);
-      setRefresh(prev => !prev);
-      return;
-    }
     const WebClient = await createWebClient();
     const responseUpdate = await WebClient.post("", {
       method: "updateRoutineMainPage",
@@ -124,13 +103,6 @@ const ReminderList = (props) => {
   }, [props.navigation]);
 
   const handlePlay = useCallback(async (item) => {
-    if (USE_DUMMY_DATA) {
-      const result = await DummyAPI.startRoutineTimes(item.id);
-      routines.current.find((x) => x.id === item.id).active = true;
-      routines.current.find((x) => x.id === item.id).routineTimesId = result.routineTimesId;
-      setRefresh(prev => !prev);
-      return;
-    }
     const WebClient = await createWebClient();
     const responseStart = await WebClient.post("", {
       method: "startRoutineTimes",
@@ -146,13 +118,6 @@ const ReminderList = (props) => {
   }, []);
 
   const handleSave = useCallback(async (item) => {
-    if (USE_DUMMY_DATA) {
-      await DummyAPI.finishRoutineTimes(item.id);
-      routines.current.find((x) => x.id === item.id).totalSeconds = 0;
-      routines.current.find((x) => x.id === item.id).active = false;
-      setRefresh(prev => !prev);
-      return;
-    }
     const WebClient = await createWebClient();
     const responseStart = await WebClient.post("", {
       method: "finishRoutineTimes",

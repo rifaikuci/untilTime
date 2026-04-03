@@ -9,7 +9,6 @@ import createWebClient from "../../webClient";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES, SHADOWS } from "../../constants/theme";
-import { USE_DUMMY_DATA, DummyAPI } from "../../util/dummyData";
 import Icon from "react-native-vector-icons/Feather";
 
 import { addRoutineOfflineFirst } from "../../util/syncService";
@@ -112,35 +111,18 @@ const AddRoutine = (props) => {
     if (routineId) {
       try {
         setIsLoading(true);
-        if (USE_DUMMY_DATA) {
-          const routine = await DummyAPI.getRoutineById(routineId);
-          setTitle(routine.title || "");
-          setSelectedColor(routine.color || COLORS_PALETTE[0]);
-          setSelectedEmoji(routine.emoji || "⏱️");
-          setPriority(routine.priority || "medium");
-          setDailyGoalMinutes(routine.dailyGoalMinutes || 0);
-          setReminderDays(routine.reminderDays || []);
-          setNote(routine.note || "");
-          mainPage.current = routine.isMainPage === 1;
-          setRoutineStats({
-            totalAllTimeSeconds: routine.totalAllTimeSeconds || 0,
-            streakDays: routine.streakDays || 0,
-            created_at: routine.created_at,
-          });
-        } else {
-          const WebClient = await createWebClient();
-          const response = await WebClient.post("", {
-            method: "getRoutineId",
-            routineId: routineId,
-          });
-          setTitle(response.data.title);
-          if (response.data.color) setSelectedColor(response.data.color);
-          if (response.data.emoji) setSelectedEmoji(response.data.emoji);
-          if (response.data.priority) setPriority(response.data.priority);
-          if (response.data.dailyGoalMinutes) setDailyGoalMinutes(response.data.dailyGoalMinutes);
-          if (response.data.reminderDays) setReminderDays(response.data.reminderDays);
-          if (response.data.note) setNote(response.data.note);
-        }
+        const WebClient = await createWebClient();
+        const response = await WebClient.post("", {
+          method: "getRoutineId",
+          routineId: routineId,
+        });
+        setTitle(response.data.title);
+        if (response.data.color) setSelectedColor(response.data.color);
+        if (response.data.emoji) setSelectedEmoji(response.data.emoji);
+        if (response.data.priority) setPriority(response.data.priority);
+        if (response.data.dailyGoalMinutes) setDailyGoalMinutes(response.data.dailyGoalMinutes);
+        if (response.data.reminderDays) setReminderDays(response.data.reminderDays);
+        if (response.data.note) setNote(response.data.note);
       } catch (error) {
         console.error("Error using WebClient:", error);
       } finally {
@@ -172,23 +154,16 @@ const AddRoutine = (props) => {
     if (title.trim()) {
       try {
         setIsSaving(true);
-        if (USE_DUMMY_DATA) {
-          const result = await DummyAPI.saveRoutine(title.trim(), mainPage.current ? 1 : 0, getExtras());
-          showAlert({ data: result }, "Rutin başarılı bir şekilde kaydedildi");
-        } else {
-          // Çevrimdışı destekli yeni ekleme fonksiyonumuz
-          debugger;
-          const result = await addRoutineOfflineFirst({
-            title: title.trim(),
-            isMainPage: mainPage.current ? 1 : 0,
-            ...getExtras()
-          });
+        const result = await addRoutineOfflineFirst({
+          title: title.trim(),
+          isMainPage: mainPage.current ? 1 : 0,
+          ...getExtras()
+        });
 
-          if (result.isOffline) {
-            showAlert({ data: { success: true } }, "İnternet bağlantısı yok. Rutin cihaza eklendi, bağlantı gelince güncellenecek.");
-          } else {
-            showAlert({ data: { success: true } }, "Rutin başarılı bir şekilde kaydedildi");
-          }
+        if (result.isOffline) {
+          showAlert({ data: { success: true } }, "İnternet bağlantısı yok. Rutin cihaza eklendi, bağlantı gelince güncellenecek.");
+        } else {
+          showAlert({ data: { success: true } }, "Rutin başarılı bir şekilde kaydedildi");
         }
       } catch (error) {
         console.error("Error:", error);
@@ -204,20 +179,15 @@ const AddRoutine = (props) => {
     if (title.trim()) {
       try {
         setIsSaving(true);
-        if (USE_DUMMY_DATA) {
-          const result = await DummyAPI.updateRoutine(routineId, title.trim(), mainPage.current ? 1 : 0, getExtras());
-          showAlert({ data: result }, "Rutin başarılı bir şekilde güncellendi");
-        } else {
-          const WebClient = await createWebClient();
-          const response = await WebClient.post("", {
-            method: "updateRoutine",
-            title: title.trim(),
-            isMainPage: mainPage.current ? 1 : 0,
-            routineId: routineId,
-            ...getExtras(),
-          });
-          showAlert(response, "Rutin başarılı bir şekilde güncellendi");
-        }
+        const WebClient = await createWebClient();
+        const response = await WebClient.post("", {
+          method: "updateRoutine",
+          title: title.trim(),
+          isMainPage: mainPage.current ? 1 : 0,
+          routineId: routineId,
+          ...getExtras(),
+        });
+        showAlert(response, "Rutin başarılı bir şekilde güncellendi");
       } catch (error) {
         console.error("Error:", error);
       } finally {
@@ -237,18 +207,13 @@ const AddRoutine = (props) => {
         onPress: async () => {
           try {
             setIsSaving(true);
-            if (USE_DUMMY_DATA) {
-              const result = await DummyAPI.deleteRoutine(routineId);
-              showAlert({ data: result }, "Rutin başarılı bir şekilde silindi");
-            } else {
-              const WebClient = await createWebClient();
-              const responseDelete = await WebClient.post("", {
-                method: "deleteRoutine",
-                routineId,
-                deviceId,
-              });
-              showAlert(responseDelete, "Rutin başarılı bir şekilde silindi");
-            }
+            const WebClient = await createWebClient();
+            const responseDelete = await WebClient.post("", {
+              method: "deleteRoutine",
+              routineId,
+              deviceId,
+            });
+            showAlert(responseDelete, "Rutin başarılı bir şekilde silindi");
           } catch (error) {
             console.error("Error:", error);
           } finally {
@@ -403,6 +368,7 @@ const AddRoutine = (props) => {
               value={title}
               onChangeText={handleTitleChange}
               label="Rutin Adı"
+              trimOnBlur={true}
             />
 
             <View style={{ marginHorizontal: 16, marginTop: 12 }}>
@@ -738,6 +704,7 @@ const AddRoutine = (props) => {
               value={note}
               onChangeText={handleNoteChange}
               multiline={true}
+              trimOnBlur={true}
             />
           </View>
 
