@@ -133,7 +133,7 @@ const DetailRoutine = (props) => {
           borderRadius: SIZES.radiusFull,
         }}>
           <Text style={{
-            color: isActive ? colors.textInverse : colors.primary,
+            color: isActive ? colors.textInverse : routineColor,
             fontSize: SIZES.fontSm,
             fontWeight: '700',
           }}>
@@ -186,7 +186,7 @@ const DetailRoutine = (props) => {
                 borderRadius: SIZES.radiusFull,
               }}>
                 <Text style={{
-                  color: colors.primary,
+                  color: routineColor,
                   fontSize: SIZES.fontXs,
                   fontWeight: '600',
                 }}>
@@ -247,7 +247,7 @@ const DetailRoutine = (props) => {
               justifyContent: 'center',
               paddingVertical: 12,
               borderRadius: SIZES.radiusSm,
-              backgroundColor: selected ? colors.primary : 'transparent',
+              backgroundColor: selected ? routineColor : 'transparent',
             }}
             onPress={() => handleRadioChange(filter.key)}
           >

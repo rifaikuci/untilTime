@@ -13,11 +13,13 @@ const InputText = ({
   onChangeText,
   multiline = false,
   trimOnBlur = false,
+  accentColor,
 }) => {
   const { colors } = useTheme();
   const inputTextRef = useRef(null);
   const [isFocused, setIsFocused] = useState(false);
   const borderAnim = useRef(new Animated.Value(0)).current;
+  const resolvedAccentColor = accentColor || colors.inputFocusBorder || colors.primary;
 
   const handleFocus = useCallback(() => {
     setIsFocused(true);
@@ -46,7 +48,7 @@ const InputText = ({
 
   const borderColor = borderAnim.interpolate({
     inputRange: [0, 1],
-    outputRange: [colors.inputBorder, colors.inputFocusBorder],
+    outputRange: [colors.inputBorder, resolvedAccentColor],
   });
 
   return (
@@ -59,7 +61,7 @@ const InputText = ({
         <Text style={[{
           fontSize: SIZES.fontSm,
           fontWeight: '600',
-          color: isFocused ? colors.primary : colors.textSecondary,
+          color: isFocused ? resolvedAccentColor : colors.textSecondary,
           marginBottom: 8,
           letterSpacing: 0.3,
           textTransform: 'uppercase',

@@ -4,6 +4,7 @@ const isNetworkError = (error) => !error?.response;
 
 const sendRoutineToApi = async (payload) => {
   const webClient = await createWebClient();
+  debugger;
   const response = await webClient.post("", {
     method: "saveRoutines",
     ...payload,

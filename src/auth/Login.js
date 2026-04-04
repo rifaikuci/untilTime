@@ -54,7 +54,13 @@ const Login = ({ navigation }) => {
       return;
     }
 
-    Alert.alert("Başarılı", "Giriş yapıldı.", [{ text: "Tamam", onPress: () => navigation.goBack() }]);
+    Alert.alert("Başarılı", "Giriş yapıldı.", [{
+      text: "Tamam",
+      onPress: () => navigation.reset({
+        index: 0,
+        routes: [{ name: "Root" }],
+      }),
+    }]);
   };
 
   return (

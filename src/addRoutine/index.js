@@ -1,5 +1,5 @@
 // AddRoutine.js
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   Alert, SafeAreaView, View, KeyboardAvoidingView, Platform,
   ScrollView, Text, TouchableOpacity,
@@ -8,9 +8,9 @@ import { Header, InputCheckbox, InputText, Loading, UcButton } from "../../compo
 import createWebClient from "../../webClient";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
+import { useAuth } from "../../constants/AuthContext";
 import { SIZES, SHADOWS } from "../../constants/theme";
 import Icon from "react-native-vector-icons/Feather";
-
 import { addRoutineOfflineFirst } from "../../util/syncService";
 
 // ─── Sabitler ───
@@ -61,18 +61,18 @@ const formatTotalTime = (seconds) => {
 };
 
 // ─── Section Header Bileşeni ───
-const SectionHeader = ({ icon, title, colors }) => (
+const SectionHeader = ({ icon, title, colors, accentColor }) => (
   <View style={{
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 14,
     marginTop: 4,
   }}>
-    <Icon name={icon} size={16} color={colors.primary} />
+    <Icon name={icon} size={16} color={accentColor || colors.primary} />
     <Text style={{
       fontSize: SIZES.fontSm,
       fontWeight: '700',
-      color: colors.primary,
+      color: accentColor || colors.primary,
       marginLeft: 8,
       letterSpacing: 0.5,
       textTransform: 'uppercase',
@@ -85,15 +85,17 @@ const SectionHeader = ({ icon, title, colors }) => (
 // ─── Ana Bileşen ───
 const AddRoutine = (props) => {
   const { colors } = useTheme();
+  const { user } = useAuth();
   const params = props.route?.params || {};
   const routineId = params.mode === "create" ? null : params.routineId;
   const deviceId = params.deviceId;
 
   const mainPage = useRef(params.mainPage !== 0);
+  const scrollRef = useRef(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [title, setTitle] = useState("");
-  const [selectedColor, setSelectedColor] = useState(COLORS_PALETTE[0]);
+  const [selectedColor, setSelectedColor] = useState(colors.primary || COLORS_PALETTE[0]);
   const [selectedEmoji, setSelectedEmoji] = useState("⏱️");
   const [priority, setPriority] = useState("medium");
   const [dailyGoalMinutes, setDailyGoalMinutes] = useState(0);
@@ -102,9 +104,14 @@ const AddRoutine = (props) => {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [routineStats, setRoutineStats] = useState(null);
 
+  const colorOptions = useMemo(
+    () => Array.from(new Set([colors.primary, ...COLORS_PALETTE].filter(Boolean))),
+    [colors.primary],
+  );
+
   const resetForm = useCallback(() => {
     setTitle("");
-    setSelectedColor(COLORS_PALETTE[0]);
+    setSelectedColor(colors.primary || COLORS_PALETTE[0]);
     setSelectedEmoji("⏱️");
     setPriority("medium");
     setDailyGoalMinutes(0);
@@ -113,10 +120,12 @@ const AddRoutine = (props) => {
     setShowEmojiPicker(false);
     setRoutineStats(null);
     mainPage.current = true;
-  }, []);
+  }, [colors.primary]);
 
   useFocusEffect(
     useCallback(() => {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+
       if (routineId) {
         fetchData();
       } else {
@@ -159,6 +168,13 @@ const AddRoutine = (props) => {
     );
   }, []);
 
+  const currentUserId =
+    user?.id ??
+    user?.userId ??
+    user?.user_id ??
+    user?.ID ??
+    null;
+
   const getExtras = () => ({
     color: selectedColor,
     emoji: selectedEmoji,
@@ -166,6 +182,7 @@ const AddRoutine = (props) => {
     dailyGoalMinutes,
     reminderDays,
     note: note.trim(),
+    ...(currentUserId != null ? { userId: currentUserId } : {}),
   });
 
   const handleSubmit = async () => {
@@ -262,12 +279,16 @@ const AddRoutine = (props) => {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 60 }}>
+      <View style={{ paddingHorizontal: SIZES.baseContainerHorizontalMargin }}>
+        <Header goBack={true} title={routineId ? "Rutin Güncelle" : "Yeni Rutin"} navigation={props.navigation} />
+      </View>
 
-          <View style={{ paddingHorizontal: SIZES.baseContainerHorizontalMargin }}>
-            <Header goBack={true} title={routineId ? "Rutin Güncelle" : "Yeni Rutin"} navigation={props.navigation} />
-          </View>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
+        <ScrollView
+          ref={scrollRef}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: 60 }}
+        >
 
           {/* ─── Preview Card ─── */}
           <View style={{
@@ -387,17 +408,23 @@ const AddRoutine = (props) => {
           }}>
 
             {/* Rutin Adı */}
-            <SectionHeader icon="edit-3" title="Temel Bilgiler" colors={colors} />
+            <SectionHeader icon="edit-3" title="Temel Bilgiler" colors={colors} accentColor={selectedColor} />
             <InputText
               placeHolderText={"Rutin adını giriniz..."}
               value={title}
               onChangeText={handleTitleChange}
               label="Rutin Adı"
               trimOnBlur={true}
+              accentColor={selectedColor}
             />
 
             <View style={{ marginHorizontal: 16, marginTop: 12 }}>
-              <InputCheckbox value={mainPage.current} label="Ana sayfada göster" onChange={handleCheckboxChange} />
+              <InputCheckbox
+                value={mainPage.current}
+                label="Ana sayfada göster"
+                onChange={handleCheckboxChange}
+                accentColor={selectedColor}
+              />
             </View>
           </View>
 
@@ -411,7 +438,7 @@ const AddRoutine = (props) => {
             ...SHADOWS.small,
             shadowColor: colors.shadow,
           }}>
-            <SectionHeader icon="smile" title="Emoji Seç" colors={colors} />
+            <SectionHeader icon="smile" title="Emoji Seç" colors={colors} accentColor={selectedColor} />
 
             <TouchableOpacity
               onPress={() => setShowEmojiPicker(!showEmojiPicker)}
@@ -475,9 +502,9 @@ const AddRoutine = (props) => {
             ...SHADOWS.small,
             shadowColor: colors.shadow,
           }}>
-            <SectionHeader icon="droplet" title="Renk Seç" colors={colors} />
+            <SectionHeader icon="droplet" title="Renk Seç" colors={colors} accentColor={selectedColor} />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
-              {COLORS_PALETTE.map((color) => (
+              {colorOptions.map((color) => (
                 <TouchableOpacity
                   key={color}
                   onPress={() => setSelectedColor(color)}
@@ -511,7 +538,7 @@ const AddRoutine = (props) => {
             ...SHADOWS.small,
             shadowColor: colors.shadow,
           }}>
-            <SectionHeader icon="flag" title="Öncelik Seviyesi" colors={colors} />
+            <SectionHeader icon="flag" title="Öncelik Seviyesi" colors={colors} accentColor={selectedColor} />
             <View style={{ flexDirection: 'row', gap: 10 }}>
               {PRIORITIES.map((p) => (
                 <TouchableOpacity
@@ -553,7 +580,7 @@ const AddRoutine = (props) => {
             ...SHADOWS.small,
             shadowColor: colors.shadow,
           }}>
-            <SectionHeader icon="target" title="Günlük Hedef" colors={colors} />
+            <SectionHeader icon="target" title="Günlük Hedef" colors={colors} accentColor={selectedColor} />
 
             <View style={{
               backgroundColor: colors.inputBackground,
@@ -620,7 +647,7 @@ const AddRoutine = (props) => {
             ...SHADOWS.small,
             shadowColor: colors.shadow,
           }}>
-            <SectionHeader icon="bell" title="Hatırlatma Günleri" colors={colors} />
+            <SectionHeader icon="bell" title="Hatırlatma Günleri" colors={colors} accentColor={selectedColor} />
 
             {/* Hızlı seçim butonları */}
             <View style={{ flexDirection: 'row', gap: 8, marginBottom: 14 }}>
@@ -723,13 +750,14 @@ const AddRoutine = (props) => {
             ...SHADOWS.small,
             shadowColor: colors.shadow,
           }}>
-            <SectionHeader icon="file-text" title="Not / Açıklama" colors={colors} />
+            <SectionHeader icon="file-text" title="Not / Açıklama" colors={colors} accentColor={selectedColor} />
             <InputText
               placeHolderText={"İsteğe bağlı not ekleyin..."}
               value={note}
               onChangeText={handleNoteChange}
               multiline={true}
               trimOnBlur={true}
+              accentColor={selectedColor}
             />
           </View>
 
@@ -741,6 +769,7 @@ const AddRoutine = (props) => {
                   title={"Güncelle"}
                   handlePress={handleUpdate}
                   loading={isSaving}
+                  accentColor={selectedColor}
                   icon={<Icon name="save" size={18} color={colors.textInverse} />}
                 />
                 <UcButton
@@ -756,6 +785,7 @@ const AddRoutine = (props) => {
                 title={"Kaydet"}
                 handlePress={handleSubmit}
                 loading={isSaving}
+                accentColor={selectedColor}
                 icon={<Icon name="plus-circle" size={18} color={colors.textInverse} />}
               />
             )}

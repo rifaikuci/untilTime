@@ -12,9 +12,11 @@ const UcButton = ({
   loading = false,
   disabled = false,
   icon,
+  accentColor,
 }) => {
   const { colors } = useTheme();
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const resolvedAccentColor = accentColor || colors.primary;
 
   const getButtonStyle = useCallback(() => {
     const base = {
@@ -46,15 +48,15 @@ const UcButton = ({
           ...base,
           backgroundColor: 'transparent',
           borderWidth: 1.5,
-          borderColor: colors.primary,
+          borderColor: resolvedAccentColor,
         };
       default:
         return {
           ...base,
-          backgroundColor: colors.primary,
+          backgroundColor: resolvedAccentColor,
         };
     }
-  }, [variant, colors]);
+  }, [variant, colors, resolvedAccentColor]);
 
   const getTextStyle = useCallback(() => {
     const base = {
@@ -67,11 +69,11 @@ const UcButton = ({
       case 'secondary':
         return { ...base, color: colors.text };
       case 'outline':
-        return { ...base, color: colors.primary };
+        return { ...base, color: resolvedAccentColor };
       default:
         return { ...base, color: colors.textInverse };
     }
-  }, [variant, colors]);
+  }, [variant, colors, resolvedAccentColor]);
 
   const handlePressIn = useCallback(() => {
     Animated.spring(scaleAnim, {
@@ -106,7 +108,7 @@ const UcButton = ({
           {loading ? (
             <ActivityIndicator
               size="small"
-              color={variant === 'secondary' || variant === 'outline' ? colors.primary : colors.textInverse}
+              color={variant === 'secondary' || variant === 'outline' ? resolvedAccentColor : colors.textInverse}
             />
           ) : (
             <>

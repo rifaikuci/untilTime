@@ -1,13 +1,18 @@
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useEffect } from "react";
 import { Text, TouchableOpacity, Animated } from "react-native";
 import Icon from "react-native-vector-icons/Feather";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES } from "../../constants/theme";
 
-const InputCheckbox = ({ label, onChange, labelStyle, value }) => {
+const InputCheckbox = ({ label, onChange, labelStyle, value, accentColor }) => {
   const { colors } = useTheme();
   const [isChecked, setChecked] = useState(value);
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const resolvedAccentColor = accentColor || colors.primary;
+
+  useEffect(() => {
+    setChecked(value);
+  }, [value]);
 
   const handleToggle = useCallback(() => {
     const newValue = !isChecked;
@@ -48,8 +53,8 @@ const InputCheckbox = ({ label, onChange, labelStyle, value }) => {
           height: 24,
           borderRadius: 8,
           borderWidth: 2,
-          borderColor: isChecked ? colors.primary : colors.inputBorder,
-          backgroundColor: isChecked ? colors.primary : 'transparent',
+          borderColor: isChecked ? resolvedAccentColor : colors.inputBorder,
+          backgroundColor: isChecked ? resolvedAccentColor : 'transparent',
           marginRight: 12,
           alignItems: 'center',
           justifyContent: 'center',
