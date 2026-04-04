@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from "react";
-import { FlatList, SafeAreaView, TouchableOpacity, View, RefreshControl, Text } from "react-native";
+import { Alert, FlatList, SafeAreaView, TouchableOpacity, View, RefreshControl, Text } from "react-native";
 import createWebClient from "../../webClient";
 import { AddCardItem, CardItem, Header, Loading } from "../../components";
 import { useFocusEffect } from "@react-navigation/native";
@@ -31,7 +31,12 @@ const Home = (props) => {
   }, []);
 
   const handleAddItem = useCallback(() => {
-    props.navigation.navigate("AddRoutine");
+    props.navigation.navigate("AddRoutine", {
+      mode: "create",
+      routineId: null,
+      deviceId: null,
+      mainPage: 1,
+    });
   }, [props.navigation]);
 
   const fetchData = useCallback(async (showMainLoader = true) => {
@@ -58,6 +63,10 @@ const Home = (props) => {
     }
   }, []);
 
+  const showInternetError = useCallback(() => {
+    Alert.alert("Hata", "Interneti kontrol ediniz");
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       fetchData();
@@ -70,40 +79,48 @@ const Home = (props) => {
   }, [fetchData]);
 
   const handleDelete = useCallback(async (routineId) => {
-    const WebClient = await createWebClient();
-    const responseDelete = await WebClient.post("", {
-      method: "deleteRoutine",
-      routineId,
-      deviceId: deviceInfo.current.id,
-    });
-    if (deviceInfo.current && responseDelete.data.success) {
-      const routineResponse = await WebClient.post("", {
-        method: "getRoutinesMainPage",
+    try {
+      const WebClient = await createWebClient();
+      const responseDelete = await WebClient.post("", {
+        method: "deleteRoutine",
+        routineId,
         deviceId: deviceInfo.current.id,
       });
-      routines.current = (routineResponse.data || []).map(normalizeRoutine);
-      setModalVisible(false);
-      setRefreshTick((prev) => prev + 1);
+      if (deviceInfo.current && responseDelete.data.success) {
+        const routineResponse = await WebClient.post("", {
+          method: "getRoutinesMainPage",
+          deviceId: deviceInfo.current.id,
+        });
+        routines.current = (routineResponse.data || []).map(normalizeRoutine);
+        setModalVisible(false);
+        setRefreshTick((prev) => prev + 1);
+      }
+    } catch (error) {
+      showInternetError();
     }
-  }, []);
+  }, [showInternetError]);
 
   const handleUpdateMainPage = useCallback(async (routineId) => {
-    const WebClient = await createWebClient();
-    const responseUpdate = await WebClient.post("", {
-      method: "updateRoutineMainPage",
-      routineId,
-      deviceId: deviceInfo.current.id,
-    });
-    if (deviceInfo.current && responseUpdate.data.success) {
-      const routineResponse = await WebClient.post("", {
-        method: "getRoutinesMainPage",
+    try {
+      const WebClient = await createWebClient();
+      const responseUpdate = await WebClient.post("", {
+        method: "updateRoutineMainPage",
+        routineId,
         deviceId: deviceInfo.current.id,
       });
-      routines.current = (routineResponse.data || []).map(normalizeRoutine);
-      setModalVisible(false);
-      setRefreshTick((prev) => prev + 1);
+      if (deviceInfo.current && responseUpdate.data.success) {
+        const routineResponse = await WebClient.post("", {
+          method: "getRoutinesMainPage",
+          deviceId: deviceInfo.current.id,
+        });
+        routines.current = (routineResponse.data || []).map(normalizeRoutine);
+        setModalVisible(false);
+        setRefreshTick((prev) => prev + 1);
+      }
+    } catch (error) {
+      showInternetError();
     }
-  }, []);
+  }, [showInternetError]);
 
   const handleUpdate = useCallback((item) => {
     setModalVisible(false);
@@ -115,33 +132,41 @@ const Home = (props) => {
   }, [props.navigation]);
 
   const handlePlay = useCallback(async (item) => {
-    const WebClient = await createWebClient();
-    const responseStart = await WebClient.post("", {
-      method: "startRoutineTimes",
-      routineId: item.id,
-      deviceId: deviceInfo.current.id,
-    });
-    if (deviceInfo.current && responseStart.data.success) {
-      patchRoutineInList(item.id, {
-        active: true,
-        routineTimesId: responseStart.data.routineTimesId,
-        totalSeconds: Number(item.totalSeconds || 0),
+    try {
+      const WebClient = await createWebClient();
+      const responseStart = await WebClient.post("", {
+        method: "startRoutineTimes",
+        routineId: item.id,
+        deviceId: deviceInfo.current.id,
       });
+      if (deviceInfo.current && responseStart.data.success) {
+        patchRoutineInList(item.id, {
+          active: true,
+          routineTimesId: responseStart.data.routineTimesId,
+          totalSeconds: Number(item.totalSeconds || 0),
+        });
+      }
+    } catch (error) {
+      showInternetError();
     }
-  }, [patchRoutineInList]);
+  }, [patchRoutineInList, showInternetError]);
 
   const handleSave = useCallback(async (item) => {
-    const WebClient = await createWebClient();
-    const responseStart = await WebClient.post("", {
-      method: "finishRoutineTimes",
-      routineId: item.id,
-      deviceId: deviceInfo.current.id,
-      routineTimesId: item.routineTimesId,
-    });
-    if (deviceInfo.current && responseStart.data.success) {
-      patchRoutineInList(item.id, { totalSeconds: 0, active: false, routineTimesId: null });
+    try {
+      const WebClient = await createWebClient();
+      const responseStart = await WebClient.post("", {
+        method: "finishRoutineTimes",
+        routineId: item.id,
+        deviceId: deviceInfo.current.id,
+        routineTimesId: item.routineTimesId,
+      });
+      if (deviceInfo.current && responseStart.data.success) {
+        patchRoutineInList(item.id, { totalSeconds: 0, active: false, routineTimesId: null });
+      }
+    } catch (error) {
+      showInternetError();
     }
-  }, [patchRoutineInList]);
+  }, [patchRoutineInList, showInternetError]);
 
   const handleDetail = useCallback((x) => {
     props.navigation.navigate("DetailRoutine", { ...x, deviceId: deviceInfo.current.id });

@@ -17,7 +17,12 @@ const ReminderList = (props) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleAddItem = useCallback(() => {
-    props.navigation.navigate("AddRoutine");
+    props.navigation.navigate("AddRoutine", {
+      mode: "create",
+      routineId: null,
+      deviceId: null,
+      mainPage: 1,
+    });
   }, [props.navigation]);
 
   const fetchData = useCallback(async (showMainLoader = true) => {

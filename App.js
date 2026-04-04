@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { Alert } from "react-native";
 import { createStackNavigator } from "@react-navigation/stack";
 import { NavigationContainer } from "@react-navigation/native";
 import {
@@ -18,9 +19,7 @@ import { ThemeProvider, useTheme } from "./constants/ThemeContext";
 import { AuthProvider, useAuth } from "./constants/AuthContext";
 import CustomDrawerContent from "./components/CustomDrawerContent";
 import { Loading } from "./components";
-
-import NetInfo from '@react-native-community/netinfo';
-import { syncPendingData } from './util/syncService.js';
+import NetInfo from "@react-native-community/netinfo";
 
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();
@@ -100,17 +99,18 @@ function App() {
   const [isDeviceInfoLoaded, setIsDeviceInfoLoaded] = useState(false);
 
   useEffect(() => {
-    // İnternet durumunu dinle ve gelince sync et
-    const unsubscribeNetInfo = NetInfo.addEventListener(state => {
-      if (state.isConnected && state.isInternetReachable) {
-        console.log("İnternet bağlantısı geldi, Sync kontrol ediliyor...");
-        syncPendingData();
-      }
-    });
-
     const initializeApp = async () => {
 
       try {
+        try {
+          const netState = await NetInfo.fetch();
+          if (!netState?.isConnected || netState?.isInternetReachable === false) {
+            Alert.alert("Hata", "Baglantinizi kontrol ediniz");
+          }
+        } catch (netError) {
+          console.warn("Initial network check failed:", netError?.message || netError);
+        }
+
         const deviceInfo = await getDeviceInfo();
 
         if (deviceInfo.deviceID) {
@@ -127,7 +127,7 @@ function App() {
             'push-token': '', // İleride FCM/APNS token alınca burası dolacak
             'notifications-enabled': 1
           };
-          
+
           try {
             // Cihazı backend'e kaydet veya güncelle
             await axios.post('https://rifaikuci.com/untilTime/', {
@@ -152,9 +152,6 @@ function App() {
     };
 
     initializeApp();
-
-    // Component unmount olduğunda listener'ı temizle
-    return () => unsubscribeNetInfo();
   }, []);
 
   return (

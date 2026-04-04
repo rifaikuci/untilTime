@@ -45,7 +45,7 @@ const PRIORITIES = [
 const GOAL_PRESETS = [15, 30, 45, 60, 90, 120];
 
 const formatGoalTime = (minutes) => {
-  if (!minutes) return "Hedef yok";
+  if (!minutes || minutes === 0) return "Hedef yok";
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   if (h > 0 && m > 0) return `${h} sa ${m} dk`;
@@ -85,7 +85,11 @@ const SectionHeader = ({ icon, title, colors }) => (
 // ─── Ana Bileşen ───
 const AddRoutine = (props) => {
   const { colors } = useTheme();
-  const mainPage = useRef(props.route?.params?.mainPage !== 0);
+  const params = props.route?.params || {};
+  const routineId = params.mode === "create" ? null : params.routineId;
+  const deviceId = params.deviceId;
+
+  const mainPage = useRef(params.mainPage !== 0);
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [title, setTitle] = useState("");
@@ -98,13 +102,27 @@ const AddRoutine = (props) => {
   const [showEmojiPicker, setShowEmojiPicker] = useState(false);
   const [routineStats, setRoutineStats] = useState(null);
 
-  const routineId = props.route?.params?.routineId;
-  const deviceId = props.route?.params?.deviceId;
+  const resetForm = useCallback(() => {
+    setTitle("");
+    setSelectedColor(COLORS_PALETTE[0]);
+    setSelectedEmoji("⏱️");
+    setPriority("medium");
+    setDailyGoalMinutes(0);
+    setReminderDays([]);
+    setNote("");
+    setShowEmojiPicker(false);
+    setRoutineStats(null);
+    mainPage.current = true;
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      fetchData();
-    }, [props.route]),
+      if (routineId) {
+        fetchData();
+      } else {
+        resetForm();
+      }
+    }, [routineId, resetForm]),
   );
 
   const fetchData = async () => {
@@ -157,16 +175,23 @@ const AddRoutine = (props) => {
         const result = await addRoutineOfflineFirst({
           title: title.trim(),
           isMainPage: mainPage.current ? 1 : 0,
-          ...getExtras()
+          ...getExtras(),
         });
 
-        if (result.isOffline) {
-          showAlert({ data: { success: true } }, "İnternet bağlantısı yok. Rutin cihaza eklendi, bağlantı gelince güncellenecek.");
-        } else {
-          showAlert({ data: { success: true } }, "Rutin başarılı bir şekilde kaydedildi");
+        if (result.success) {
+          showAlert({ data: { success: true } }, "Rutin basarili bir sekilde kaydedildi");
+          return;
         }
+
+        if (result.isOffline || result.reason === "offline") {
+          showAlert(null, "Interneti kontrol ediniz");
+          return;
+        }
+
+        showAlert(null, "Rutin kaydedilirken bir hata olustu");
       } catch (error) {
         console.error("Error:", error);
+        showAlert(null, "Interneti kontrol ediniz");
       } finally {
         setIsSaving(false);
       }
