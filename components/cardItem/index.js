@@ -24,8 +24,18 @@ const CardItem = ({
   const isActive = item?.active === true || item?.active === 1 || item?.active === "1";
   const emoji = (typeof item?.emoji === 'string' && item.emoji.trim()) ? item.emoji : '⏱️';
   const accentColor = item?.color ;
-  const [timer, setTimer] = useState(item.totalSeconds || 0);
-  const [timerString, setTimerString] = useState(showTimer(item.totalSeconds || 0));
+  // startedAtLocal biliniyorsa süre her zaman "şimdi - başlangıç" ile hesaplanır;
+  // bu sayede ekranlar arası geçişte veya offline'da da doğru kalır (sunucuya bağlı değildir).
+  const computeElapsed = useCallback(() => {
+    if (isActive && item.startedAtLocal) {
+      const diff = Math.floor((Date.now() - item.startedAtLocal) / 1000);
+      return Math.max(0, Number(item.totalSeconds || 0) + diff);
+    }
+    return Number(item.totalSeconds || 0);
+  }, [isActive, item.startedAtLocal, item.totalSeconds]);
+
+  const [timer, setTimer] = useState(computeElapsed());
+  const [timerString, setTimerString] = useState(showTimer(computeElapsed()));
   const scaleAnim = useRef(new Animated.Value(1)).current;
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const intervalRef = useRef(null);
@@ -57,21 +67,22 @@ const CardItem = ({
   // Timer logic - fixed to avoid re-render loop
   useEffect(() => {
     if (isActive) {
-      intervalRef.current = setInterval(() => {
-        setTimer((prev) => {
-          const next = prev + 1;
-          setTimerString(showTimer(next));
-          return next;
-        });
-      }, 1000);
+      const tick = () => {
+        const next = computeElapsed();
+        setTimer(next);
+        setTimerString(showTimer(next));
+      };
+      tick();
+      intervalRef.current = setInterval(tick, 1000);
       return () => clearInterval(intervalRef.current);
     } else if (isDetail) {
-      setTimerString(showTimer(timer));
+      setTimerString(showTimer(item.totalSeconds || 0));
+      setTimer(item.totalSeconds || 0);
     } else {
       setTimer(0);
       setTimerString(showTimer(0));
     }
-  }, [isActive, isDetail]);
+  }, [isActive, isDetail, item.startedAtLocal, item.totalSeconds]);
 
   const handlePressIn = useCallback(() => {
     Animated.spring(scaleAnim, {

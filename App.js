@@ -21,6 +21,7 @@ import { AuthProvider, useAuth } from "./constants/AuthContext";
 import CustomDrawerContent from "./components/CustomDrawerContent";
 import { Loading } from "./components";
 import NetInfo from "@react-native-community/netinfo";
+import { syncPendingData } from "./util/syncService";
 
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();
@@ -137,7 +138,8 @@ function App() {
             });
             console.log("Cihaz başarıyla backend'e kaydedildi/kontrol edildi.");
           } catch (apiError) {
-             console.error("Cihaz kaydedilirken API hatası:", apiError.response?.data || apiError.message);
+             // Offline açılış beklenen bir durum; RN'in kırmızı hata ekranını tetiklememek için warn.
+             console.warn("Cihaz kaydedilirken API hatası (muhtemelen offline):", apiError.response?.data || apiError.message);
           }
 
           setIsDeviceInfoLoaded(true);
@@ -154,6 +156,15 @@ function App() {
     };
 
     initializeApp();
+
+    // Bağlantı geri geldiğinde bekleyen (offline'da kuyruklanmış) işlemleri otomatik senkronize et.
+    const unsubscribeNetInfo = NetInfo.addEventListener((state) => {
+      if (state?.isConnected && state?.isInternetReachable !== false) {
+        syncPendingData();
+      }
+    });
+
+    return () => unsubscribeNetInfo();
   }, []);
 
   return (
