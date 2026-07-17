@@ -6,17 +6,31 @@ import Accordion from "react-native-collapsible/Accordion";
 import * as Animatable from "react-native-animatable";
 import Icon from "react-native-vector-icons/Feather";
 import { showTimer } from "../../util/helper";
+import { useTimerActions } from "../../util/timerActions";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES, SHADOWS } from "../../constants/theme";
+
+const isTruthy = (value) => value === true || value === 1 || value === "1";
+
+// Aktif bir rutin için "şimdi - geçen süre" formülüyle yerel bir başlangıç zaman damgası türetir.
+// Bu sayede sayaç, sunucudan her fetch geldiğinde değil, her an (offline dahil) doğru hesaplanır.
+const deriveStartedAtLocal = (active, totalSeconds) =>
+  active ? Date.now() - Number(totalSeconds || 0) * 1000 : null;
 
 const DetailRoutine = (props) => {
   const { colors } = useTheme();
   const [isLoading, setIsLoading] = useState(true);
   const [activeSections, setActiveSections] = useState([]);
   const [timeType, setTimeType] = useState("DAILY");
-  const [totalSeconds, setTotalSeconds] = useState(0);
-  const [active, setActive] = useState(false);
+  const [totalSeconds, setTotalSeconds] = useState(Number(props.route.params.totalSeconds || 0));
+  const [active, setActive] = useState(isTruthy(props.route.params.active));
+  const [startedAtLocal, setStartedAtLocal] = useState(
+    // Home/FullRoutine ekranından geliyorsa gerçek başlangıç anı zaten route.params'ta bulunur
+    // (o an Home'dan bu ekrana geçerken geçen süre kaybolmasın diye); yoksa totalSeconds'tan türetilir.
+    props.route.params.startedAtLocal ??
+      deriveStartedAtLocal(isTruthy(props.route.params.active), props.route.params.totalSeconds)
+  );
   const [records, setRecords] = useState([]);
   const deviceId = props.route.params.deviceId;
   const [routineTimesId, setRoutineTimesId] = useState(props.route.params.routineTimesId);
@@ -52,13 +66,24 @@ const DetailRoutine = (props) => {
         });
 
         if (response.data) {
-          setTotalSeconds(response.data.totalSeconds || 0);
-          setActive(Number(response.data.active) === 1);
+          const freshActive = Number(response.data.active) === 1;
+          const freshTotalSeconds = response.data.totalSeconds || 0;
+          setTotalSeconds(freshTotalSeconds);
+          setActive(freshActive);
+          // Dikkat: getRoutineTimes'ın totalSeconds'ı Home/FullRoutine'deki gibi "sadece bu oturumun
+          // süresi" değil, seçili aralığın (ör. bugünün) TÜM oturumlarının toplamı - önceki bitmiş
+          // oturumlar dahil. deriveStartedAtLocal burada kullanılırsa o toplam "oturum süresiymiş" gibi
+          // yeniden başlangıç noktası hesaplanır ve CardItem'ın computeElapsed'i üstüne tekrar ekleyip
+          // süreyi ikiye katlar. Bunun yerine "totalSeconds şu an itibarıyla doğru" kabul edip referans
+          // noktasını fetch anına sabitliyoruz; ileri tik'ler bunun üzerine eklenir.
+          setStartedAtLocal(freshActive ? Date.now() : null);
           setRoutineTimesId(response.data.activeRoutineTimesId ?? null);
           setRecords(response.data.records || []);
         }
       } catch (error) {
-        console.error("Error using WebClient:", error);
+        // Offline'da beklenen bir durum; ekranı kilitlemeye ya da kırmızı hata ekranına gerek yok,
+        // elimizdeki en son bilinen (route params veya önceki fetch) veriyle devam ediyoruz.
+        console.warn("getRoutineTimes alınamadı (muhtemelen offline):", error?.message || error);
       } finally {
         setIsLoading(false);
       }
@@ -69,30 +94,22 @@ const DetailRoutine = (props) => {
   const handleUpdateMainPage = async () => {};
   const handleUpdate = () => {};
 
+  const patchItem = useCallback((_routineId, patch) => {
+    if ("active" in patch) setActive(patch.active);
+    if ("routineTimesId" in patch) setRoutineTimesId(patch.routineTimesId);
+    if ("totalSeconds" in patch) setTotalSeconds(patch.totalSeconds);
+    if ("startedAtLocal" in patch) setStartedAtLocal(patch.startedAtLocal);
+  }, []);
+
+  const { handlePlay: startTimer, handleSave: stopTimer } = useTimerActions(deviceId, patchItem);
+
   const handlePlay = async () => {
-    const WebClient = await createWebClient();
-    const responseStart = await WebClient.post("", {
-      method: "startRoutineTimes",
-      routineId: routineId,
-      deviceId: deviceId,
-    });
-    setRoutineTimesId(responseStart.data.routineTimesId);
+    await startTimer({ id: routineId, routineTimesId, totalSeconds });
     fetchData(timeType);
   };
 
   const handleSave = async () => {
-    const WebClient = await createWebClient();
-    const response = await WebClient.post("", {
-      method: "finishRoutineTimes",
-      routineId: routineId,
-      deviceId: deviceId,
-      routineTimesId: routineTimesId || 0,
-    });
-
-    if (!response?.data?.success) {
-      console.warn("finishRoutineTimes failed:", response?.data?.message || response?.data);
-    }
-
+    await stopTimer({ id: routineId, routineTimesId, totalSeconds });
     fetchData(timeType);
   };
 
@@ -201,10 +218,6 @@ const DetailRoutine = (props) => {
     );
   }
 
-  if (isLoading) {
-    return <Loading />;
-  }
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ paddingHorizontal: SIZES.baseContainerHorizontalMargin }}>
@@ -216,7 +229,7 @@ const DetailRoutine = (props) => {
             navigation={props.navigation}
             isDetail={true}
             settingsView={false}
-            item={{ title: title, emoji: emoji, color: routineColor, totalSeconds: totalSeconds, active: active }}
+            item={{ title: title, emoji: emoji, color: routineColor, totalSeconds: totalSeconds, active: active, startedAtLocal: startedAtLocal }}
             handleDelete={handleDelete}
             handleMainPage={handleUpdateMainPage}
             handleUpdate={handleUpdate}
@@ -264,7 +277,9 @@ const DetailRoutine = (props) => {
 
       {/* Records List */}
       <View style={{ flex: 1, paddingHorizontal: SIZES.baseContainerHorizontalMargin }}>
-        {records.length === 0 ? (
+        {isLoading && records.length === 0 ? (
+          <Loading />
+        ) : records.length === 0 ? (
           <View style={{ alignItems: 'center', paddingVertical: 40 }}>
             <Text style={{ fontSize: 48, marginBottom: 12 }}>📊</Text>
             <Text style={{

@@ -29,7 +29,9 @@ const createWebClient = async () => {
         if (error.response) {
           console.error('API Error:', error.response.status, error.response.data);
         } else if (error.request) {
-          console.error('Network Error:', error.message);
+          // Offline/erişilemez durum genelde çağıran taraf tarafından zaten ele alınıyor
+          // (yerel state + kuyruk); RN'in kırmızı hata ekranını tetiklememek için warn.
+          console.warn('Network Error:', error.message);
         }
         return Promise.reject(error);
       }

@@ -5,13 +5,21 @@ import { AddCardItem, CardItem, Header, Loading } from "../../components";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES } from "../../constants/theme";
+import { useTimerActions } from "../../util/timerActions";
 
-const normalizeRoutine = (item) => ({
-  ...item,
-  active: item?.active === true || item?.active === 1 || item?.active === "1",
-  totalSeconds: Number(item?.totalSeconds || 0),
-  routineTimesId: item?.routineTimesId ? Number(item.routineTimesId) : null,
-});
+const normalizeRoutine = (item) => {
+  const active = item?.active === true || item?.active === 1 || item?.active === "1";
+  const totalSeconds = Number(item?.totalSeconds || 0);
+  return {
+    ...item,
+    active,
+    totalSeconds,
+    routineTimesId: item?.routineTimesId ? Number(item.routineTimesId) : null,
+    // "şimdi - geçen süre" ile yerel bir başlangıç anı türetilir; sayaç böylece
+    // network'e bağlı kalmadan her an doğru hesaplanabilir.
+    startedAtLocal: active ? Date.now() - totalSeconds * 1000 : null,
+  };
+};
 
 const FullRoutine = (props) => {
   const { colors } = useTheme();
@@ -56,7 +64,8 @@ const FullRoutine = (props) => {
         setRefreshTick((prev) => prev + 1);
       }
     } catch (error) {
-      console.error("Error fetching data:", error);
+      // Offline'da beklenen bir durum; RN'in kırmızı hata ekranını tetiklememek için warn.
+      console.warn("Rutinler alınamadı (muhtemelen offline):", error?.message || error);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -131,43 +140,7 @@ const FullRoutine = (props) => {
     });
   }, [props.navigation]);
 
-  const handlePlay = useCallback(async (item) => {
-    try {
-      const WebClient = await createWebClient();
-      const responseStart = await WebClient.post("", {
-        method: "startRoutineTimes",
-        routineId: item.id,
-        deviceId: deviceInfo.current.id,
-      });
-      if (deviceInfo.current && responseStart.data.success) {
-        patchRoutineInList(item.id, {
-          active: true,
-          routineTimesId: responseStart.data.routineTimesId,
-          totalSeconds: Number(item.totalSeconds || 0),
-        });
-      }
-    } catch (error) {
-      showInternetError();
-    }
-  }, [patchRoutineInList, showInternetError]);
-
-  const handleSave = useCallback(async (item) => {
-    try {
-      const WebClient = await createWebClient();
-      const responseStart = await WebClient.post("", {
-        method: "finishRoutineTimes",
-        routineId: item.id,
-        deviceId: deviceInfo.current.id,
-        routineTimesId: item.routineTimesId,
-      });
-
-      if (deviceInfo.current && responseStart.data.success) {
-        patchRoutineInList(item.id, { totalSeconds: 0, active: false, routineTimesId: null });
-      }
-    } catch (error) {
-      showInternetError();
-    }
-  }, [patchRoutineInList, showInternetError]);
+  const { handlePlay, handleSave } = useTimerActions(deviceInfo.current.id, patchRoutineInList);
 
   const handleDetail = useCallback((x) => {
     props.navigation.navigate("DetailRoutine", { ...x, deviceId: deviceInfo.current.id });

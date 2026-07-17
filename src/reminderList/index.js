@@ -42,7 +42,8 @@ const ReminderList = (props) => {
         setRefresh(prev => !prev);
       }
     } catch (error) {
-      console.error("Error fetching data:", error);
+      // Offline'da beklenen bir durum; RN'in kırmızı hata ekranını tetiklememek için warn.
+      console.warn("Rutinler alınamadı (muhtemelen offline):", error?.message || error);
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);

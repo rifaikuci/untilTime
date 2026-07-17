@@ -195,13 +195,13 @@ const AddRoutine = (props) => {
           ...getExtras(),
         });
 
-        if (result.success) {
-          showAlert({ data: { success: true } }, "Rutin başarılı bir şekilde kaydedildi");
+        if (result.isOffline || result.reason === "offline") {
+          showAlert({ data: { success: true } }, "İnternet yok, rutin bağlantı gelince senkronize edilecek");
           return;
         }
 
-        if (result.isOffline || result.reason === "offline") {
-          showAlert(null, "İnterneti kontrol ediniz");
+        if (result.success) {
+          showAlert({ data: { success: true } }, "Rutin başarılı bir şekilde kaydedildi");
           return;
         }
 
