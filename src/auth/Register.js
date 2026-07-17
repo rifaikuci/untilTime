@@ -11,10 +11,11 @@ import {
   isValidTRPhone,
 } from "../../util/validation";
 import AuthHeader from "./AuthHeader";
+import GoogleAuthButton from "./GoogleAuthButton";
 
 const LEGAL_TEXT = {
-  kvkk: "KVKK Aydinlatma Metni\\n\\nBu uygulama; ad, soyad, telefon ve e-posta bilgilerinizi sadece hesap olusturma, kimlik dogrulama ve uygulama ici hizmetlerin saglanmasi amaciyla isler. Verileriniz yasal yukumlulukler disinda ucuncu kisilerle paylasilmaz. Hesabinizdan cikis yaptiginizda cihazdaki oturum kaldirilir. Hesabinizi silme veya veri talepleriniz icin uygulama sahibi ile iletisime gecebilirsiniz.",
-  privacy: "Gizlilik Sozlesmesi\\n\\nUygulamayi kullanarak, temel hesap bilgilerinizin uygulama hizmetlerinin sunulmasi icin saklanmasini kabul etmis olursunuz. Sifreleriniz guvenli sekilde saklanir; uygulama performansini arttirmak icin teknik loglar toplanabilir. Hizmet kalitesini etkilemeyen degisiklikler bildirimle guncellenebilir.",
+  terms: "Kullanım Şartları\\n\\nBu uygulamayı kullanarak, hizmeti hukuka ve amacına uygun şekilde kullanacağınızı kabul edersiniz. Hesap bilgilerinizin güvenliğinden siz sorumlusunuz. Uygulama deneyimini iyileştirmek amacıyla teknik değişiklikler yapılabilir.",
+  privacy: "Gizlilik Politikası\\n\\nUygulama; ad, soyad, telefon ve e-posta bilgilerinizi hesap oluşturma, kimlik doğrulama ve hizmet sunumu amaçlarıyla işler. Verileriniz yasal zorunluluklar dışında üçüncü kişilerle paylaşılmaz ve makul güvenlik önlemleri ile korunur.",
 };
 
 const Register = ({ navigation }) => {
@@ -28,7 +29,7 @@ const Register = ({ navigation }) => {
     email: "",
     password: "",
     confirmPassword: "",
-    acceptedKvkk: false,
+    acceptedTerms: false,
     acceptedPrivacy: false,
   });
   const [openLegalKey, setOpenLegalKey] = useState("");
@@ -42,7 +43,7 @@ const Register = ({ navigation }) => {
     && !!form.email.trim()
     && !!form.password
     && !!form.confirmPassword
-    && form.acceptedKvkk
+    && form.acceptedTerms
     && form.acceptedPrivacy
   ), [form]);
 
@@ -54,9 +55,9 @@ const Register = ({ navigation }) => {
     if (!isStrongPassword(form.password)) {
       return "Şifre en az 8 karakter, bir büyük, bir küçük, bir sayı ve bir özel karakter içermeli.";
     }
-    if (form.password !== form.confirmPassword) return "Sifre tekrari sifre ile ayni olmali.";
-    if (!form.acceptedKvkk) return "KVKK metnini kabul etmeniz gerekir.";
-    if (!form.acceptedPrivacy) return "Gizlilik sozlesmesini kabul etmeniz gerekir.";
+    if (form.password !== form.confirmPassword) return "Şifre tekrarı şifre ile aynı olmalı.";
+    if (!form.acceptedTerms) return "Kullanım şartlarını kabul etmeniz gerekir.";
+    if (!form.acceptedPrivacy) return "Gizlilik politikasını kabul etmeniz gerekir.";
     return "";
   };
 
@@ -67,10 +68,14 @@ const Register = ({ navigation }) => {
       return;
     }
 
+    const approvedAt = new Date().toISOString();
     const result = await register({
       ...form,
-      kvkkApprovedAt: new Date().toISOString(),
-      privacyApprovedAt: new Date().toISOString(),
+      acceptedTerms: form.acceptedTerms,
+      termsApprovedAt: approvedAt,
+      acceptedKvkk: form.acceptedTerms,
+      kvkkApprovedAt: approvedAt,
+      privacyApprovedAt: approvedAt,
     });
     if (!result?.success) {
       Alert.alert("Kayıt Başarısız", result?.message || "Bilgileri kontrol ediniz.");
@@ -82,15 +87,41 @@ const Register = ({ navigation }) => {
     ]);
   };
 
+  const handleGoogleSuccess = (result) => {
+    const message = result?.data?.user?.needsPhone
+      ? "Google ile bağlandı. Telefon numaranı istediğin zaman profilinden tamamlayabilirsin."
+      : "Google ile giriş yapıldı.";
+
+    Alert.alert("Başarılı", message, [{
+      text: "Tamam",
+      onPress: () => navigation.reset({
+        index: 0,
+        routes: [{ name: "Root" }],
+      }),
+    }]);
+  };
+
+  const handleGoogleError = (message) => {
+    Alert.alert("Google ile Giriş Başarısız", message);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ paddingHorizontal: SIZES.baseContainerHorizontalMargin, paddingTop: 12 }}>
-        <AuthHeader title="Kayit Ol" navigation={navigation} />
+        <AuthHeader title="Kayıt Ol" navigation={navigation} />
       </View>
 
       <ScrollView contentContainerStyle={{ paddingHorizontal: SIZES.baseContainerHorizontalMargin, paddingTop: 8, paddingBottom: 40 }}>
         <Text style={{ color: colors.text, fontSize: 28, fontWeight: "800", marginBottom: 6 }}>Kayıt Ol</Text>
         <Text style={{ color: colors.textSecondary, marginBottom: 18 }}>Sadece temel bilgiler yeterli.</Text>
+
+        <GoogleAuthButton onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
+
+        <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 20 }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+          <Text style={{ color: colors.textTertiary, marginHorizontal: 10, fontSize: SIZES.fontSm }}>veya bilgilerini gir</Text>
+          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+        </View>
 
         <TextInput
           value={form.firstName}
@@ -147,7 +178,7 @@ const Register = ({ navigation }) => {
           <TextInput
             value={form.confirmPassword}
             onChangeText={(v) => setField("confirmPassword", v)}
-            placeholder="Sifre Tekrari"
+            placeholder="Şifre Tekrarı"
             placeholderTextColor={colors.textTertiary}
             secureTextEntry={!isConfirmPasswordVisible}
             style={styles.input(colors, true)}
@@ -169,18 +200,18 @@ const Register = ({ navigation }) => {
 
         <TouchableOpacity
           activeOpacity={0.8}
-          onPress={() => setField("acceptedKvkk", !form.acceptedKvkk)}
+          onPress={() => setField("acceptedTerms", !form.acceptedTerms)}
           style={{ flexDirection: "row", alignItems: "flex-start", marginBottom: 10 }}
         >
           <Icon
-            name={form.acceptedKvkk ? "check-square" : "square"}
+            name={form.acceptedTerms ? "check-square" : "square"}
             size={18}
-            color={form.acceptedKvkk ? colors.primary : colors.textSecondary}
+            color={form.acceptedTerms ? colors.primary : colors.textSecondary}
             style={{ marginTop: 2, marginRight: 8 }}
           />
           <Text style={{ color: colors.textSecondary, flex: 1, lineHeight: 20 }}>
-            <Text style={{ color: colors.text }}>KVKK metnini</Text> okudum ve kabul ediyorum. {" "}
-            <Text style={{ color: colors.primary }} onPress={() => setOpenLegalKey("kvkk")}>Metni Gor</Text>
+            <Text style={{ color: colors.text }}>Kullanım şartlarını</Text> okudum ve kabul ediyorum. {" "}
+            <Text style={{ color: colors.primary }} onPress={() => setOpenLegalKey("terms")}>Metni Gör</Text>
           </Text>
         </TouchableOpacity>
 
@@ -196,8 +227,8 @@ const Register = ({ navigation }) => {
             style={{ marginTop: 2, marginRight: 8 }}
           />
           <Text style={{ color: colors.textSecondary, flex: 1, lineHeight: 20 }}>
-            <Text style={{ color: colors.text }}>Gizlilik sozlesmesini</Text> kabul ediyorum. {" "}
-            <Text style={{ color: colors.primary }} onPress={() => setOpenLegalKey("privacy")}>Metni Gor</Text>
+            <Text style={{ color: colors.text }}>Gizlilik politikasını</Text> kabul ediyorum. {" "}
+            <Text style={{ color: colors.primary }} onPress={() => setOpenLegalKey("privacy")}>Metni Gör</Text>
           </Text>
         </TouchableOpacity>
 
@@ -221,7 +252,7 @@ const Register = ({ navigation }) => {
         <View style={{ flex: 1, backgroundColor: colors.modalOverlay, justifyContent: "center", padding: 16 }}>
           <View style={{ backgroundColor: colors.card, borderRadius: SIZES.radiusLg, maxHeight: "80%", padding: 16 }}>
             <Text style={{ color: colors.text, fontWeight: "700", fontSize: SIZES.fontLg, marginBottom: 10 }}>
-              {openLegalKey === "kvkk" ? "KVKK Aydinlatma Metni" : "Gizlilik Sozlesmesi"}
+              {openLegalKey === "terms" ? "Kullanım Şartları" : "Gizlilik Politikası"}
             </Text>
             <ScrollView style={{ marginBottom: 14 }}>
               <Text style={{ color: colors.textSecondary, lineHeight: 20 }}>

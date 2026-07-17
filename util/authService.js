@@ -35,7 +35,7 @@ const validateRegistrationPayload = ({
   }
 
   if (confirmPassword !== undefined && password !== confirmPassword) {
-    return "Sifre tekrari sifre ile ayni olmalidir.";
+    return "Şifre tekrarı şifre ile aynı olmalıdır.";
   }
 
   if (!acceptedKvkk) {
@@ -43,7 +43,7 @@ const validateRegistrationPayload = ({
   }
 
   if (!acceptedPrivacy) {
-    return "Gizlilik sozlesmesi kabul edilmelidir.";
+    return "Gizlilik sözleşmesi kabul edilmelidir.";
   }
 
   return "";
@@ -55,12 +55,46 @@ const callBackend = async (method, payload) => {
   return response?.data || {};
 };
 
-const extractBackendErrorMessage = (error, fallback = "Backend baglantisi basarisiz. Sunucu adresini kontrol edin.") => {
+const extractBackendErrorMessage = (error, fallback = "Backend bağlantısı başarısız. Sunucu adresini kontrol edin.") => {
   const responseData = error?.response?.data;
   if (typeof responseData === "string" && responseData.trim()) return responseData;
   if (responseData?.message) return responseData.message;
   if (responseData?.error) return responseData.error;
   return fallback;
+};
+
+const getRoutineListFromResponse = (data) => {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+};
+
+const extractRoutineId = (routine) => (
+  routine?.id
+  ?? routine?.routineId
+  ?? routine?.routine_id
+  ?? null
+);
+
+const purgeDeviceRoutinesBeforeAccountDelete = async () => {
+  const preview = await getAccountDeletionPreview();
+  if (!preview?.success) {
+    throw new Error(preview?.message || "Routine cleanup preview failed");
+  }
+
+  const deviceId = preview.data?.deviceId;
+  const routines = preview.data?.routines || [];
+
+  if (!deviceId) {
+    // Device unknown ise rutin temizligi sunucu tarafinda authDeleteAccount'a birakilir.
+    return;
+  }
+
+  for (const routine of routines) {
+    const routineId = extractRoutineId(routine);
+    if (!routineId) continue;
+    await callBackend("deleteRoutine", { routineId, deviceId });
+  }
 };
 
 export const registerUser = async (payload) => {
@@ -105,6 +139,21 @@ export const loginUser = async (payload) => {
   }
 };
 
+export const loginWithGoogleIdToken = async (idToken) => {
+  await delay();
+
+  if (!idToken) return { success: false, message: "Google idToken zorunlu." };
+
+  try {
+    const data = await callBackend("authGoogleLogin", { idToken });
+    if (data?.success) return data;
+    return { success: false, message: data?.message || data?.error || "Google ile giriş başarısız." };
+  } catch (error) {
+    console.error("authGoogleLogin failed:", error?.response?.status, error?.response?.data || error?.message);
+    return { success: false, message: extractBackendErrorMessage(error) };
+  }
+};
+
 export const forgotPassword = async (payload) => {
   await delay();
 
@@ -118,3 +167,62 @@ export const forgotPassword = async (payload) => {
   }
 };
 
+export const deleteAccount = async (payload = {}) => {
+  await delay();
+
+  try {
+    await purgeDeviceRoutinesBeforeAccountDelete();
+  } catch (error) {
+    console.error("Routine cleanup before account delete failed:", error?.response?.status, error?.response?.data || error?.message);
+    return { success: false, message: "Hesap silme öncesi rutinler temizlenemedi. Lütfen tekrar deneyin." };
+  }
+
+  try {
+    const data = await callBackend("authDeleteAccount", payload);
+    if (data?.success) return data;
+    return { success: false, message: data?.message || data?.error || "Hesap silinemedi." };
+  } catch (error) {
+    console.error("authDeleteAccount failed:", error?.response?.status, error?.response?.data || error?.message);
+    return { success: false, message: extractBackendErrorMessage(error, "Hesap silme isteği gönderilemedi.") };
+  }
+};
+
+export const getAccountDeletionPreview = async () => {
+  await delay();
+
+  try {
+    const deviceData = await callBackend("deviceControl", {});
+    const deviceId = deviceData?.id || null;
+
+    if (!deviceId) {
+      return {
+        success: true,
+        data: {
+          deviceId: null,
+          routineCount: 0,
+          routineTitles: [],
+          routines: [],
+        },
+      };
+    }
+
+    const routinesData = await callBackend("getRoutines", { deviceId });
+    const routines = getRoutineListFromResponse(routinesData);
+    const routineTitles = routines
+      .map((routine) => routine?.title?.trim())
+      .filter(Boolean);
+
+    return {
+      success: true,
+      data: {
+        deviceId,
+        routineCount: routines.length,
+        routineTitles,
+        routines,
+      },
+    };
+  } catch (error) {
+    console.error("getAccountDeletionPreview failed:", error?.response?.status, error?.response?.data || error?.message);
+    return { success: false, message: extractBackendErrorMessage(error, "Silinecek rutin bilgileri alınamadı.") };
+  }
+};

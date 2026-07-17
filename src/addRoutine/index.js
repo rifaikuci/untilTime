@@ -196,19 +196,19 @@ const AddRoutine = (props) => {
         });
 
         if (result.success) {
-          showAlert({ data: { success: true } }, "Rutin basarili bir sekilde kaydedildi");
+          showAlert({ data: { success: true } }, "Rutin başarılı bir şekilde kaydedildi");
           return;
         }
 
         if (result.isOffline || result.reason === "offline") {
-          showAlert(null, "Interneti kontrol ediniz");
+          showAlert(null, "İnterneti kontrol ediniz");
           return;
         }
 
-        showAlert(null, "Rutin kaydedilirken bir hata olustu");
+        showAlert(null, "Rutin kaydedilirken bir hata oluştu");
       } catch (error) {
         console.error("Error:", error);
-        showAlert(null, "Interneti kontrol ediniz");
+        showAlert(null, "İnterneti kontrol ediniz");
       } finally {
         setIsSaving(false);
       }

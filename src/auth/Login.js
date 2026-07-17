@@ -6,6 +6,7 @@ import { SIZES, SHADOWS } from "../../constants/theme";
 import { useAuth } from "../../constants/AuthContext";
 import { formatPhoneInputLockedZero, isValidEmail, isValidTRPhone } from "../../util/validation";
 import AuthHeader from "./AuthHeader";
+import GoogleAuthButton from "./GoogleAuthButton";
 
 const IDENTIFIER_MODE = {
   PHONE: "phone",
@@ -63,14 +64,32 @@ const Login = ({ navigation }) => {
     }]);
   };
 
+  const handleGoogleSuccess = (result) => {
+    const message = result?.data?.user?.needsPhone
+      ? "Google ile bağlandı. Telefon numaranı istediğin zaman profilinden tamamlayabilirsin."
+      : "Google ile giriş yapıldı.";
+
+    Alert.alert("Başarılı", message, [{
+      text: "Tamam",
+      onPress: () => navigation.reset({
+        index: 0,
+        routes: [{ name: "Root" }],
+      }),
+    }]);
+  };
+
+  const handleGoogleError = (message) => {
+    Alert.alert("Google ile Giriş Başarısız", message);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ flex: 1, paddingHorizontal: SIZES.baseContainerHorizontalMargin, paddingTop: 12 }}>
-        <AuthHeader title="Giris Yap" navigation={navigation} />
+        <AuthHeader title="Giriş Yap" navigation={navigation} />
 
         <View style={{ flex: 1, paddingTop: 8 }}>
         <Text style={{ color: colors.text, fontSize: 28, fontWeight: "800", marginBottom: 8 }}>Giriş Yap</Text>
-        <Text style={{ color: colors.textSecondary, marginBottom: 12 }}>Giris tipini secin.</Text>
+        <Text style={{ color: colors.textSecondary, marginBottom: 12 }}>Giriş tipini seçin.</Text>
 
         <View style={{ flexDirection: "row", marginBottom: 14 }}>
           <TouchableOpacity
@@ -175,6 +194,14 @@ const Login = ({ navigation }) => {
         <TouchableOpacity onPress={() => navigation.navigate("AuthForgotPassword")} style={{ marginTop: 16, alignItems: "center" }}>
           <Text style={{ color: colors.primary, fontWeight: "600" }}>Şifremi unuttum</Text>
         </TouchableOpacity>
+
+        <View style={{ flexDirection: "row", alignItems: "center", marginVertical: 20 }}>
+          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+          <Text style={{ color: colors.textTertiary, marginHorizontal: 10, fontSize: SIZES.fontSm }}>veya</Text>
+          <View style={{ flex: 1, height: 1, backgroundColor: colors.border }} />
+        </View>
+
+        <GoogleAuthButton onSuccess={handleGoogleSuccess} onError={handleGoogleError} />
         </View>
       </View>
     </SafeAreaView>

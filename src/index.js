@@ -4,6 +4,7 @@ import FullRoutine from "./fullRoutine";
 import DetailRoutine from "./detailRoutine";
 import ReminderList from "./reminderList";
 import { AuthEntry, Login, Register, ForgotPassword } from "./auth";
+import Profile from "./profile";
 
 
 export {
@@ -16,4 +17,5 @@ export {
   Login,
   Register,
   ForgotPassword,
+  Profile,
 }

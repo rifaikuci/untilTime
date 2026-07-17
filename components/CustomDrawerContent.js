@@ -38,6 +38,12 @@ const CustomDrawerContent = (props) => {
       icon: 'plus-circle',
       description: 'Yeni rutin oluştur',
     },
+    {
+      name: 'Profile',
+      label: 'Profil',
+      icon: 'user',
+      description: 'Hesap ayarlari',
+    },
   ];
 
   const openAuthFlow = () => {
@@ -105,7 +111,13 @@ const CustomDrawerContent = (props) => {
             return (
               <TouchableOpacity
                 key={index}
-                onPress={() => navigation.navigate(item.name)}
+                onPress={() => {
+                  if (item.name === 'Profile' && !isAuthenticated) {
+                    openAuthFlow();
+                    return;
+                  }
+                  navigation.navigate(item.name);
+                }}
                 activeOpacity={0.7}
                 style={{
                   flexDirection: 'row',

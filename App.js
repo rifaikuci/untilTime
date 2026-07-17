@@ -10,6 +10,7 @@ import {
   FullRoutine,
   Home,
   Login,
+  Profile,
   Register,
 } from "./src";
 import { getDeviceInfo } from "./util/deviceInfo";
@@ -44,6 +45,7 @@ const Root = () => {
       <Drawer.Screen name="Home" component={Home} />
       <Drawer.Screen name="FullRoutine" component={FullRoutine} />
       <Drawer.Screen name="AddRoutine" component={AddRoutine} />
+      <Drawer.Screen name="Profile" component={Profile} />
     </Drawer.Navigator>
   );
 };
@@ -105,7 +107,7 @@ function App() {
         try {
           const netState = await NetInfo.fetch();
           if (!netState?.isConnected || netState?.isInternetReachable === false) {
-            Alert.alert("Hata", "Baglantinizi kontrol ediniz");
+            Alert.alert("Hata", "Bağlantınızı kontrol ediniz");
           }
         } catch (netError) {
           console.warn("Initial network check failed:", netError?.message || netError);

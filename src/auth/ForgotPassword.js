@@ -38,12 +38,12 @@ const ForgotPassword = ({ navigation }) => {
     }
 
     if (identifierMode === IDENTIFIER_MODE.EMAIL && !isValidEmail(normalized)) {
-      Alert.alert("Hata", "Gecerli bir e-posta adresi giriniz.");
+      Alert.alert("Hata", "Geçerli bir e-posta adresi giriniz.");
       return;
     }
 
     if (identifierMode === IDENTIFIER_MODE.PHONE && !isValidTRPhone(normalized)) {
-      Alert.alert("Hata", "Telefon numarasi 0XXXXXXXXXX formatinda olmalidir.");
+      Alert.alert("Hata", "Telefon numarası 0XXXXXXXXXX formatında olmalıdır.");
       return;
     }
 
@@ -61,12 +61,12 @@ const ForgotPassword = ({ navigation }) => {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={{ flex: 1, paddingHorizontal: SIZES.baseContainerHorizontalMargin, paddingTop: 12 }}>
-        <AuthHeader title="Sifre Sifirlama" navigation={navigation} />
+        <AuthHeader title="Şifre Sıfırlama" navigation={navigation} />
 
         <View style={{ flex: 1, paddingTop: 8 }}>
         <Text style={{ color: colors.text, fontSize: 27, fontWeight: "800", marginBottom: 8 }}>Şifremi Unuttum</Text>
         <Text style={{ color: colors.textSecondary, marginBottom: 16 }}>
-          Giris tipini secin ve bilgiyi girin.
+          Giriş tipini seçin ve bilgiyi girin.
         </Text>
 
         <View style={{ flexDirection: "row", marginBottom: 14 }}>
