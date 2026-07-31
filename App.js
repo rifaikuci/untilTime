@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Alert } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createStackNavigator } from "@react-navigation/stack";
 import { NavigationContainer } from "@react-navigation/native";
 import {
@@ -22,9 +23,36 @@ import CustomDrawerContent from "./components/CustomDrawerContent";
 import { Loading } from "./components";
 import NetInfo from "@react-native-community/netinfo";
 import { syncPendingData } from "./util/syncService";
+import notifee from "react-native-notify-kit";
+import { BACKEND_DEVICE_ID_KEY, handleNotificationEvent, reconcileNotifications } from "./util/timerNotifications";
+import createWebClient from "./webClient";
 
 const Stack = createStackNavigator();
 const Drawer = createDrawerNavigator();
+
+// Uygulama açılışında: bildirim kaydında hâlâ aktif görünen ama backend'de artık aktif
+// olmayan rutinlerin bildirimini temizler, backend'de aktif ama bildirimi eksik olanları
+// (uygulama kapanıp yeniden açılmışsa) geri getirir. Ağ hatası varsa sessizce vazgeçilir -
+// bu adım en son bilinen bildirim durumunu korumaktan başka bir şey yapmaz.
+const reconcileActiveTimers = async (deviceId) => {
+  try {
+    const webClient = await createWebClient();
+    const response = await webClient.post("", { method: "getRoutines", deviceId });
+    const activeRoutines = (response.data || [])
+      .filter((item) => item?.active === true || item?.active === 1 || item?.active === "1")
+      .map((item) => ({
+        id: item.id,
+        deviceId,
+        routineTimesId: item.routineTimesId ? Number(item.routineTimesId) : null,
+        title: item.title,
+        emoji: item.emoji,
+        startedAtLocal: Date.now() - Number(item.totalSeconds || 0) * 1000,
+      }));
+    await reconcileNotifications(activeRoutines);
+  } catch (error) {
+    console.warn("Zamanlayıcı bildirimleri senkronize edilemedi (muhtemelen offline):", error?.message || error);
+  }
+};
 
 const Root = () => {
   const { colors } = useTheme();
@@ -133,10 +161,18 @@ function App() {
 
           try {
             // Cihazı backend'e kaydet veya güncelle
-            await axios.post('https://rifaikuci.com/untilTime/', {
+            const deviceControlResponse = await axios.post('https://rifaikuci.com/untilTime/', {
               method: 'deviceControl'
             });
             console.log("Cihaz başarıyla backend'e kaydedildi/kontrol edildi.");
+
+            const backendDeviceId = deviceControlResponse?.data?.id;
+            if (backendDeviceId != null) {
+              // React ağacı dışındaki bildirim event handler'ının (uygulama arka planda/kapalıyken
+              // "Durdur" basıldığında) deviceId'ye erişebilmesi için AsyncStorage'a da yazılır.
+              await AsyncStorage.setItem(BACKEND_DEVICE_ID_KEY, String(backendDeviceId));
+              reconcileActiveTimers(backendDeviceId);
+            }
           } catch (apiError) {
              // Offline açılış beklenen bir durum; RN'in kırmızı hata ekranını tetiklememek için warn.
              console.warn("Cihaz kaydedilirken API hatası (muhtemelen offline):", apiError.response?.data || apiError.message);
@@ -164,7 +200,14 @@ function App() {
       }
     });
 
-    return () => unsubscribeNetInfo();
+    // Uygulama açıkken bildirimdeki "Durdur" aksiyonu buradan yakalanır
+    // (uygulama arka planda/kapalıyken index.js'teki onBackgroundEvent devreye girer).
+    const unsubscribeNotifeeForeground = notifee.onForegroundEvent(handleNotificationEvent);
+
+    return () => {
+      unsubscribeNetInfo();
+      unsubscribeNotifeeForeground();
+    };
   }, []);
 
   return (

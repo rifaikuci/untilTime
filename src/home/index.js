@@ -1,11 +1,12 @@
-import React, { useCallback, useRef, useState } from "react";
-import { Alert, FlatList, SafeAreaView, TouchableOpacity, View, RefreshControl, Text } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, DeviceEventEmitter, FlatList, SafeAreaView, TouchableOpacity, View, RefreshControl, Text } from "react-native";
 import createWebClient from "../../webClient";
 import { AddCardItem, CardItem, Header, Loading } from "../../components";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES } from "../../constants/theme";
 import { useTimerActions } from "../../util/timerActions";
+import { TIMER_STOPPED_FROM_NOTIFICATION_EVENT } from "../../util/timerNotifications";
 
 const normalizeRoutine = (item) => {
   const active = item?.active === true || item?.active === 1 || item?.active === "1";
@@ -15,9 +16,11 @@ const normalizeRoutine = (item) => {
     active,
     totalSeconds,
     routineTimesId: item?.routineTimesId ? Number(item.routineTimesId) : null,
-    // "şimdi - geçen süre" ile yerel bir başlangıç anı türetilir; sayaç böylece
-    // network'e bağlı kalmadan her an doğru hesaplanabilir.
-    startedAtLocal: active ? Date.now() - totalSeconds * 1000 : null,
+    // Dikkat: CardItem'ın computeElapsed'i "totalSeconds + (şimdi - startedAtLocal)" formülünü
+    // kullanıyor, yani startedAtLocal'ın gerçek başlangıç anı değil, totalSeconds'ın DOĞRU kabul
+    // edildiği referans anı (fetch anı) olması gerekiyor. Geriye doğru (Date.now() - totalSeconds*1000)
+    // hesaplanırsa totalSeconds fetch anında zaten diff'in içine gömülü olduğundan süre ikiye katlanır.
+    startedAtLocal: active ? Date.now() : null,
   };
 };
 
@@ -32,11 +35,21 @@ const Home = (props) => {
   const [isLoading, setIsLoading] = useState(false);
 
   const patchRoutineInList = useCallback((routineId, patch) => {
+    // Backend'in id'yi string mi number mı döndürdüğüne bağlı kalmamak için (bildirim olayı
+    // her zaman string taşır) String() ile karşılaştırılıyor.
     routines.current = routines.current.map((routine) =>
-      routine.id === routineId ? { ...routine, ...patch } : routine
+      String(routine.id) === String(routineId) ? { ...routine, ...patch } : routine
     );
     setRefreshTick((prev) => prev + 1);
   }, []);
+
+  // Bildirimden "Durdur" ile durdurulan bir rutin, açık kalan ekranda da anında yansısın.
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(TIMER_STOPPED_FROM_NOTIFICATION_EVENT, ({ routineId }) => {
+      patchRoutineInList(routineId, { active: false, totalSeconds: 0, routineTimesId: null, startedAtLocal: null });
+    });
+    return () => subscription.remove();
+  }, [patchRoutineInList]);
 
   const handleAddItem = useCallback(() => {
     props.navigation.navigate("AddRoutine", {

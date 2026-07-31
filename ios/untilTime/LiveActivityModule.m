@@ -1,0 +1,25 @@
+#import <React/RCTBridgeModule.h>
+#import <React/RCTEventEmitter.h>
+
+@interface RCT_EXTERN_MODULE(LiveActivityModule, RCTEventEmitter)
+
+RCT_EXTERN_METHOD(areActivitiesEnabled:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(startActivity:(NSString *)routineId
+                  deviceId:(NSString *)deviceId
+                  routineTimesId:(NSString *)routineTimesId
+                  startedAtMs:(nonnull NSNumber *)startedAtMs
+                  title:(NSString *)title
+                  emoji:(NSString *)emoji
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(activeRoutineIds:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(endActivity:(NSString *)routineId
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
+@end

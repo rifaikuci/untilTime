@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
 
     <application
@@ -14,6 +18,16 @@
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true">
+      <!--
+        react-native-notify-kit'in kendi manifest'i bu servisi foregroundServiceType belirtmeden
+        deklare ediyor (upstream notifee'nin sabit "shortService" tipinin aksine - o tip ~3 dakikada
+        OS tarafından zorla sonlandırılıyordu). Burada dataSync tipini biz veriyoruz ki saatlerce
+        açık kalan bir rutin sayacı Android 14+ zorunlu foreground service type kısıtına takılmasın.
+      -->
+      <service
+        android:name="app.notifee.core.ForegroundService"
+        android:foregroundServiceType="dataSync"
+        android:exported="false" />
       <activity
 
         android:name=".MainActivity"

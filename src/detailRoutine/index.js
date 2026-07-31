@@ -1,5 +1,5 @@
-import React, { useCallback, useState } from "react";
-import { FlatList, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { DeviceEventEmitter, FlatList, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { CardItem, Header, Loading } from "../../components";
 import createWebClient from "../../webClient";
 import Accordion from "react-native-collapsible/Accordion";
@@ -7,6 +7,7 @@ import * as Animatable from "react-native-animatable";
 import Icon from "react-native-vector-icons/Feather";
 import { showTimer } from "../../util/helper";
 import { useTimerActions } from "../../util/timerActions";
+import { TIMER_STOPPED_FROM_NOTIFICATION_EVENT } from "../../util/timerNotifications";
 import { useFocusEffect } from "@react-navigation/native";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES, SHADOWS } from "../../constants/theme";
@@ -104,7 +105,7 @@ const DetailRoutine = (props) => {
   const { handlePlay: startTimer, handleSave: stopTimer } = useTimerActions(deviceId, patchItem);
 
   const handlePlay = async () => {
-    await startTimer({ id: routineId, routineTimesId, totalSeconds });
+    await startTimer({ id: routineId, routineTimesId, totalSeconds, title, emoji });
     fetchData(timeType);
   };
 
@@ -112,6 +113,15 @@ const DetailRoutine = (props) => {
     await stopTimer({ id: routineId, routineTimesId, totalSeconds });
     fetchData(timeType);
   };
+
+  // Bildirimden "Durdur" ile durdurulan rutin şu an bu ekranda açıksa, anında yansısın.
+  useEffect(() => {
+    const subscription = DeviceEventEmitter.addListener(TIMER_STOPPED_FROM_NOTIFICATION_EVENT, (payload) => {
+      if (String(payload.routineId) !== String(routineId)) return;
+      patchItem(routineId, { active: false, totalSeconds: 0, routineTimesId: null, startedAtLocal: null });
+    });
+    return () => subscription.remove();
+  }, [patchItem, routineId]);
 
   const handleRadioChange = useCallback((radioName) => {
     setTimeType(radioName);

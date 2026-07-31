@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 70;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -13,11 +13,19 @@
 		542F239626F44D579F093536 /* Entypo.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0B8B8749E6E14882AF3620AD /* Entypo.ttf */; };
 		5AE31C795B9D4C22A85543DE /* Ionicons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9F26FD93C961459CBFFA5185 /* Ionicons.ttf */; };
 		6EDA2B3BB27842BA94F9B62B /* Foundation.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F10718AB0CB547FF9F5614BD /* Foundation.ttf */; };
+		75975C110787F3AC33FC25A5 /* LiveActivityModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 88B1D1687131E63C46605CE3 /* LiveActivityModule.m */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
+		CFCE9BB4FAE468D1172D3E8E /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = C68EAD9F21EB346811190E93 /* SharedActivityAttributes */; };
+		FCCEF5924F52DBFE3865F7E1 /* StopTimerIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */; };
+		C4B8F376E2ADF336AAF5059F /* RoutineStopService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */; };
+		AB6B3D4AB2F93814DA283E92 /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = 491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */; };
 		7A7156AE865D4CCFB5345302 /* EvilIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 66169A2C7B134858B0321E93 /* EvilIcons.ttf */; };
 		7E6FBC7DCCD7483BB2D10E55 /* Octicons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2D018F47F4E54BACBE465FB4 /* Octicons.ttf */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8861E8D0FC1443A5B3AC8871 /* MaterialCommunityIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D640BCA971AE408DB13ACF76 /* MaterialCommunityIcons.ttf */; };
+		8D26E6E83019178900FE22D1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8D26E6E73019178900FE22D1 /* WidgetKit.framework */; };
+		8D26E6EA3019178900FE22D1 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8D26E6E93019178900FE22D1 /* SwiftUI.framework */; };
+		8D26E6FB3019178B00FE22D1 /* TimerWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8D26E6E63019178900FE22D1 /* TimerWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAE9AB39B11540809C817F77 /* AntDesign.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38412B817F8B4CA3A730DE6A /* AntDesign.ttf */; };
 		B95B6EE4DDF24AB79A157B13 /* FontAwesome5_Solid.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A4F6599B7B4B4FEDBAC0250D /* FontAwesome5_Solid.ttf */; };
 		BA6905B04E97490C9D7DC03A /* FontAwesome.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 822CAE2F2BE6470F85939A1A /* FontAwesome.ttf */; };
@@ -25,6 +33,7 @@
 		CB1B65CEE1CB2E9F462CFC80 /* libPods-untilTime.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9D24BCDFD260CECCA500444B /* libPods-untilTime.a */; };
 		D07288B7EDF39413D755070D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		DB048E1E7F064807A552A943 /* MaterialIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F52EA4A13DF74DA999A8F857 /* MaterialIcons.ttf */; };
+		DDE0695DFFA8884C80B2FA02 /* LiveActivityModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2722073FE429D1172621BE1 /* LiveActivityModule.swift */; };
 		E1C543C5DEFD42049BC17F75 /* SimpleLineIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0F9307A575C74CDA8940CFF1 /* SimpleLineIcons.ttf */; };
 		E9B78B77B5EE4069B2E82948 /* FontAwesome5_Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A700E82BD0B4DB4BBAAFA21 /* FontAwesome5_Regular.ttf */; };
 		EDD543B67D3344209001F06E /* Zocial.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4A09E867D98B44FD92BB4619 /* Zocial.ttf */; };
@@ -32,6 +41,30 @@
 		F40B8F179B12425380730F2C /* Feather.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F9FEB0DEB4B42E3B6741A99 /* Feather.ttf */; };
 		F7F5B0ABFA1E4AEABB1F1496 /* Fontisto.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8C88D7A0B66747DDA08E5D70 /* Fontisto.ttf */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		8D26E6F93019178B00FE22D1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8D26E6E53019178900FE22D1;
+			remoteInfo = TimerWidgetExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		8D26E6FC3019178B00FE22D1 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				8D26E6FB3019178B00FE22D1 /* TimerWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0B8B8749E6E14882AF3620AD /* Entypo.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Entypo.ttf; path = ../assets/fonts/Entypo.ttf; sourceTree = "<group>"; };
@@ -48,14 +81,21 @@
 		4A09E867D98B44FD92BB4619 /* Zocial.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Zocial.ttf; path = ../assets/fonts/Zocial.ttf; sourceTree = "<group>"; };
 		66169A2C7B134858B0321E93 /* EvilIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = EvilIcons.ttf; path = ../assets/fonts/EvilIcons.ttf; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = untilTime/AppDelegate.swift; sourceTree = "<group>"; };
+		B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StopTimerIntent.swift; path = TimerWidget/StopTimerIntent.swift; sourceTree = "<group>"; };
+		B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RoutineStopService.swift; path = TimerWidget/RoutineStopService.swift; sourceTree = "<group>"; };
 		7A700E82BD0B4DB4BBAAFA21 /* FontAwesome5_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Regular.ttf; path = ../assets/fonts/FontAwesome5_Regular.ttf; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = untilTime/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		822CAE2F2BE6470F85939A1A /* FontAwesome.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome.ttf; path = ../assets/fonts/FontAwesome.ttf; sourceTree = "<group>"; };
+		88B1D1687131E63C46605CE3 /* LiveActivityModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = LiveActivityModule.m; path = untilTime/LiveActivityModule.m; sourceTree = "<group>"; };
 		8C88D7A0B66747DDA08E5D70 /* Fontisto.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Fontisto.ttf; path = ../assets/fonts/Fontisto.ttf; sourceTree = "<group>"; };
+		8D26E6E63019178900FE22D1 /* TimerWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimerWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		8D26E6E73019178900FE22D1 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
+		8D26E6E93019178900FE22D1 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9D24BCDFD260CECCA500444B /* libPods-untilTime.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-untilTime.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F26FD93C961459CBFFA5185 /* Ionicons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Ionicons.ttf; path = ../assets/fonts/Ionicons.ttf; sourceTree = "<group>"; };
 		A4AE59922E1295FC85F7D621 /* Pods-untilTime.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-untilTime.release.xcconfig"; path = "Target Support Files/Pods-untilTime/Pods-untilTime.release.xcconfig"; sourceTree = "<group>"; };
 		A4F6599B7B4B4FEDBAC0250D /* FontAwesome5_Solid.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Solid.ttf; path = ../assets/fonts/FontAwesome5_Solid.ttf; sourceTree = "<group>"; };
+		C2722073FE429D1172621BE1 /* LiveActivityModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveActivityModule.swift; path = untilTime/LiveActivityModule.swift; sourceTree = "<group>"; };
 		CCC87859A995381475EC96B7 /* Pods-untilTime.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-untilTime.debug.xcconfig"; path = "Target Support Files/Pods-untilTime/Pods-untilTime.debug.xcconfig"; sourceTree = "<group>"; };
 		D31CCE882C5B4D66AFE10C18 /* FontAwesome6_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome6_Regular.ttf; path = ../assets/fonts/FontAwesome6_Regular.ttf; sourceTree = "<group>"; };
 		D640BCA971AE408DB13ACF76 /* MaterialCommunityIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = MaterialCommunityIcons.ttf; path = ../assets/fonts/MaterialCommunityIcons.ttf; sourceTree = "<group>"; };
@@ -65,12 +105,37 @@
 		F58A19A3BF03479EABEF7B2E /* FontAwesome6_Solid.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome6_Solid.ttf; path = ../assets/fonts/FontAwesome6_Solid.ttf; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		8D26E6FF3019178B00FE22D1 /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 8D26E6E53019178900FE22D1 /* TimerWidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		8D26E6EB3019178900FE22D1 /* TimerWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (8D26E6FF3019178B00FE22D1 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = TimerWidget; sourceTree = "<group>"; };
+/* End PBXFileSystemSynchronizedRootGroup section */
+
 /* Begin PBXFrameworksBuildPhase section */
 		13B07F8C1A680F5B00A75B9A /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				CB1B65CEE1CB2E9F462CFC80 /* libPods-untilTime.a in Frameworks */,
+				CFCE9BB4FAE468D1172D3E8E /* SharedActivityAttributes in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8D26E6E33019178900FE22D1 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8D26E6EA3019178900FE22D1 /* SwiftUI.framework in Frameworks */,
+				8D26E6E83019178900FE22D1 /* WidgetKit.framework in Frameworks */,
+				AB6B3D4AB2F93814DA283E92 /* SharedActivityAttributes in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -111,6 +176,10 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
+				C2722073FE429D1172621BE1 /* LiveActivityModule.swift */,
+				88B1D1687131E63C46605CE3 /* LiveActivityModule.m */,
+				B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */,
+				B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */,
 			);
 			name = untilTime;
 			sourceTree = "<group>";
@@ -120,6 +189,8 @@
 			children = (
 				ED297162215061F000B7C4FE /* JavaScriptCore.framework */,
 				9D24BCDFD260CECCA500444B /* libPods-untilTime.a */,
+				8D26E6E73019178900FE22D1 /* WidgetKit.framework */,
+				8D26E6E93019178900FE22D1 /* SwiftUI.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -136,6 +207,7 @@
 			children = (
 				13B07FAE1A68108700A75B9A /* untilTime */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
+				8D26E6EB3019178900FE22D1 /* TimerWidget */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
 				BBD78D7AC51CEA395F1C20DB /* Pods */,
@@ -150,6 +222,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* untilTime.app */,
+				8D26E6E63019178900FE22D1 /* TimerWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -177,15 +250,43 @@
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				45E2B5B0D186A5612362D358 /* [CP] Embed Pods Frameworks */,
 				5ED5E1C5BB916D0A341B7330 /* [CP] Copy Pods Resources */,
+				8D26E6FC3019178B00FE22D1 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8D26E6FA3019178B00FE22D1 /* PBXTargetDependency */,
+			);
+			name = untilTime;
+			packageProductDependencies = (
+				C68EAD9F21EB346811190E93 /* SharedActivityAttributes */,
+			);
+			productName = untilTime;
+			productReference = 13B07F961A680F5B00A75B9A /* untilTime.app */;
+			productType = "com.apple.product-type.application";
+		};
+		8D26E6E53019178900FE22D1 /* TimerWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8D26E7003019178B00FE22D1 /* Build configuration list for PBXNativeTarget "TimerWidgetExtension" */;
+			buildPhases = (
+				8D26E6E23019178900FE22D1 /* Sources */,
+				8D26E6E33019178900FE22D1 /* Frameworks */,
+				8D26E6E43019178900FE22D1 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
-			name = untilTime;
-			productName = untilTime;
-			productReference = 13B07F961A680F5B00A75B9A /* untilTime.app */;
-			productType = "com.apple.product-type.application";
+			fileSystemSynchronizedGroups = (
+				8D26E6EB3019178900FE22D1 /* TimerWidget */,
+			);
+			name = TimerWidgetExtension;
+			packageProductDependencies = (
+				491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */,
+			);
+			productName = TimerWidgetExtension;
+			productReference = 8D26E6E63019178900FE22D1 /* TimerWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -193,10 +294,14 @@
 		83CBB9F71A601CBA00E9B192 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
+				LastSwiftUpdateCheck = 2640;
 				LastUpgradeCheck = 1210;
 				TargetAttributes = {
 					13B07F861A680F5B00A75B9A = {
 						LastSwiftMigration = 1120;
+					};
+					8D26E6E53019178900FE22D1 = {
+						CreatedOnToolsVersion = 26.4;
 					};
 				};
 			};
@@ -209,14 +314,36 @@
 				Base,
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
+			packageReferences = (
+				F6F37872FA2D79654BBAB670 /* XCLocalSwiftPackageReference "SharedActivityAttributes" */,
+			);
 			productRefGroup = 83CBBA001A601CBA00E9B192 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* untilTime */,
+				8D26E6E53019178900FE22D1 /* TimerWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F6F37872FA2D79654BBAB670 /* XCLocalSwiftPackageReference "SharedActivityAttributes" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = SharedActivityAttributes;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		C68EAD9F21EB346811190E93 /* SharedActivityAttributes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SharedActivityAttributes;
+		};
+		491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SharedActivityAttributes;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin PBXResourcesBuildPhase section */
 		13B07F8E1A680F5B00A75B9A /* Resources */ = {
@@ -245,6 +372,13 @@
 				E1C543C5DEFD42049BC17F75 /* SimpleLineIcons.ttf in Resources */,
 				EDD543B67D3344209001F06E /* Zocial.ttf in Resources */,
 				D07288B7EDF39413D755070D /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8D26E6E43019178900FE22D1 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -297,9 +431,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-untilTime/Pods-untilTime-frameworks-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Embed Pods Frameworks";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-untilTime/Pods-untilTime-frameworks-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -314,9 +452,13 @@
 			inputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-untilTime/Pods-untilTime-resources-${CONFIGURATION}-input-files.xcfilelist",
 			);
+			inputPaths = (
+			);
 			name = "[CP] Copy Pods Resources";
 			outputFileListPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-untilTime/Pods-untilTime-resources-${CONFIGURATION}-output-files.xcfilelist",
+			);
+			outputPaths = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
@@ -331,10 +473,29 @@
 			buildActionMask = 2147483647;
 			files = (
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
+				DDE0695DFFA8884C80B2FA02 /* LiveActivityModule.swift in Sources */,
+				75975C110787F3AC33FC25A5 /* LiveActivityModule.m in Sources */,
+				FCCEF5924F52DBFE3865F7E1 /* StopTimerIntent.swift in Sources */,
+				C4B8F376E2ADF336AAF5059F /* RoutineStopService.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8D26E6E23019178900FE22D1 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8D26E6FA3019178B00FE22D1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8D26E6E53019178900FE22D1 /* TimerWidgetExtension */;
+			targetProxy = 8D26E6F93019178B00FE22D1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
@@ -349,7 +510,7 @@
 				INFOPLIST_FILE = untilTime/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = untilTime;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -381,7 +542,7 @@
 				INFOPLIST_FILE = untilTime/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = untilTime;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -451,7 +612,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					/usr/lib/swift,
 					"$(inherited)",
@@ -535,7 +696,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 15.1;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					/usr/lib/swift,
 					"$(inherited)",
@@ -572,6 +733,101 @@
 			};
 			name = Release;
 		};
+		8D26E6FD3019178B00FE22D1 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = M54V2C49G4;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TimerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TimerWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rifaikuci.untiltime.app.TimerWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8D26E6FE3019178B00FE22D1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = M54V2C49G4;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = TimerWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = TimerWidget;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.rifaikuci.untiltime.app.TimerWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -589,6 +845,15 @@
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
 				83CBBA211A601CBA00E9B192 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8D26E7003019178B00FE22D1 /* Build configuration list for PBXNativeTarget "TimerWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8D26E6FD3019178B00FE22D1 /* Debug */,
+				8D26E6FE3019178B00FE22D1 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
