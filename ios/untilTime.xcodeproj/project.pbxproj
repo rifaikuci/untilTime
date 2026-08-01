@@ -15,10 +15,6 @@
 		6EDA2B3BB27842BA94F9B62B /* Foundation.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F10718AB0CB547FF9F5614BD /* Foundation.ttf */; };
 		75975C110787F3AC33FC25A5 /* LiveActivityModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 88B1D1687131E63C46605CE3 /* LiveActivityModule.m */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
-		CFCE9BB4FAE468D1172D3E8E /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = C68EAD9F21EB346811190E93 /* SharedActivityAttributes */; };
-		FCCEF5924F52DBFE3865F7E1 /* StopTimerIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */; };
-		C4B8F376E2ADF336AAF5059F /* RoutineStopService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */; };
-		AB6B3D4AB2F93814DA283E92 /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = 491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */; };
 		7A7156AE865D4CCFB5345302 /* EvilIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 66169A2C7B134858B0321E93 /* EvilIcons.ttf */; };
 		7E6FBC7DCCD7483BB2D10E55 /* Octicons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2D018F47F4E54BACBE465FB4 /* Octicons.ttf */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
@@ -27,10 +23,13 @@
 		8D26E6EA3019178900FE22D1 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8D26E6E93019178900FE22D1 /* SwiftUI.framework */; };
 		8D26E6FB3019178B00FE22D1 /* TimerWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8D26E6E63019178900FE22D1 /* TimerWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		AAE9AB39B11540809C817F77 /* AntDesign.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38412B817F8B4CA3A730DE6A /* AntDesign.ttf */; };
+		AB6B3D4AB2F93814DA283E92 /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = 491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */; };
 		B95B6EE4DDF24AB79A157B13 /* FontAwesome5_Solid.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A4F6599B7B4B4FEDBAC0250D /* FontAwesome5_Solid.ttf */; };
 		BA6905B04E97490C9D7DC03A /* FontAwesome.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 822CAE2F2BE6470F85939A1A /* FontAwesome.ttf */; };
 		BC4E6E5F91754A4B9337FC79 /* FontAwesome6_Brands.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 15EC231CAEF842BCA978B7B8 /* FontAwesome6_Brands.ttf */; };
+		C4B8F376E2ADF336AAF5059F /* RoutineStopService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */; };
 		CB1B65CEE1CB2E9F462CFC80 /* libPods-untilTime.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9D24BCDFD260CECCA500444B /* libPods-untilTime.a */; };
+		CFCE9BB4FAE468D1172D3E8E /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = C68EAD9F21EB346811190E93 /* SharedActivityAttributes */; };
 		D07288B7EDF39413D755070D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 		DB048E1E7F064807A552A943 /* MaterialIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F52EA4A13DF74DA999A8F857 /* MaterialIcons.ttf */; };
 		DDE0695DFFA8884C80B2FA02 /* LiveActivityModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2722073FE429D1172621BE1 /* LiveActivityModule.swift */; };
@@ -40,6 +39,7 @@
 		EE26CD4075BD4058A6DAA597 /* FontAwesome6_Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D31CCE882C5B4D66AFE10C18 /* FontAwesome6_Regular.ttf */; };
 		F40B8F179B12425380730F2C /* Feather.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F9FEB0DEB4B42E3B6741A99 /* Feather.ttf */; };
 		F7F5B0ABFA1E4AEABB1F1496 /* Fontisto.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8C88D7A0B66747DDA08E5D70 /* Fontisto.ttf */; };
+		FCCEF5924F52DBFE3865F7E1 /* StopTimerIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -81,8 +81,6 @@
 		4A09E867D98B44FD92BB4619 /* Zocial.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Zocial.ttf; path = ../assets/fonts/Zocial.ttf; sourceTree = "<group>"; };
 		66169A2C7B134858B0321E93 /* EvilIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = EvilIcons.ttf; path = ../assets/fonts/EvilIcons.ttf; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = untilTime/AppDelegate.swift; sourceTree = "<group>"; };
-		B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StopTimerIntent.swift; path = TimerWidget/StopTimerIntent.swift; sourceTree = "<group>"; };
-		B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RoutineStopService.swift; path = TimerWidget/RoutineStopService.swift; sourceTree = "<group>"; };
 		7A700E82BD0B4DB4BBAAFA21 /* FontAwesome5_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Regular.ttf; path = ../assets/fonts/FontAwesome5_Regular.ttf; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = untilTime/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		822CAE2F2BE6470F85939A1A /* FontAwesome.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome.ttf; path = ../assets/fonts/FontAwesome.ttf; sourceTree = "<group>"; };
@@ -95,6 +93,8 @@
 		9F26FD93C961459CBFFA5185 /* Ionicons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Ionicons.ttf; path = ../assets/fonts/Ionicons.ttf; sourceTree = "<group>"; };
 		A4AE59922E1295FC85F7D621 /* Pods-untilTime.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-untilTime.release.xcconfig"; path = "Target Support Files/Pods-untilTime/Pods-untilTime.release.xcconfig"; sourceTree = "<group>"; };
 		A4F6599B7B4B4FEDBAC0250D /* FontAwesome5_Solid.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Solid.ttf; path = ../assets/fonts/FontAwesome5_Solid.ttf; sourceTree = "<group>"; };
+		B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = StopTimerIntent.swift; path = TimerWidget/StopTimerIntent.swift; sourceTree = "<group>"; };
+		B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RoutineStopService.swift; path = TimerWidget/RoutineStopService.swift; sourceTree = "<group>"; };
 		C2722073FE429D1172621BE1 /* LiveActivityModule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = LiveActivityModule.swift; path = untilTime/LiveActivityModule.swift; sourceTree = "<group>"; };
 		CCC87859A995381475EC96B7 /* Pods-untilTime.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-untilTime.debug.xcconfig"; path = "Target Support Files/Pods-untilTime/Pods-untilTime.debug.xcconfig"; sourceTree = "<group>"; };
 		D31CCE882C5B4D66AFE10C18 /* FontAwesome6_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome6_Regular.ttf; path = ../assets/fonts/FontAwesome6_Regular.ttf; sourceTree = "<group>"; };
@@ -327,24 +327,6 @@
 		};
 /* End PBXProject section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		F6F37872FA2D79654BBAB670 /* XCLocalSwiftPackageReference "SharedActivityAttributes" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = SharedActivityAttributes;
-		};
-/* End XCLocalSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		C68EAD9F21EB346811190E93 /* SharedActivityAttributes */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = SharedActivityAttributes;
-		};
-		491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = SharedActivityAttributes;
-		};
-/* End XCSwiftPackageProductDependency section */
-
 /* Begin PBXResourcesBuildPhase section */
 		13B07F8E1A680F5B00A75B9A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
@@ -504,7 +486,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = M54V2C49G4;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = untilTime/Info.plist;
@@ -515,7 +497,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.5;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -537,7 +519,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = M54V2C49G4;
 				INFOPLIST_FILE = untilTime/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = untilTime;
@@ -547,7 +529,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0.3;
+				MARKETING_VERSION = 1.0.5;
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-ObjC",
@@ -746,7 +728,7 @@
 				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = M54V2C49G4;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -766,7 +748,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.5;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rifaikuci.untiltime.app.TimerWidget;
@@ -797,7 +779,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = M54V2C49G4;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
@@ -813,7 +795,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.0.5;
 				MTL_FAST_MATH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rifaikuci.untiltime.app.TimerWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -859,6 +841,24 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		F6F37872FA2D79654BBAB670 /* XCLocalSwiftPackageReference "SharedActivityAttributes" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = SharedActivityAttributes;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SharedActivityAttributes;
+		};
+		C68EAD9F21EB346811190E93 /* SharedActivityAttributes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = SharedActivityAttributes;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 83CBB9F71A601CBA00E9B192 /* Project object */;
 }
