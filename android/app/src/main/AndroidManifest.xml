@@ -5,7 +5,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
 
@@ -21,13 +21,21 @@
       <!--
         react-native-notify-kit'in kendi manifest'i bu servisi foregroundServiceType belirtmeden
         deklare ediyor (upstream notifee'nin sabit "shortService" tipinin aksine - o tip ~3 dakikada
-        OS tarafından zorla sonlandırılıyordu). Burada dataSync tipini biz veriyoruz ki saatlerce
-        açık kalan bir rutin sayacı Android 14+ zorunlu foreground service type kısıtına takılmasın.
+        OS tarafından zorla sonlandırılıyordu). specialUse veriyoruz: bu servis gerçek bir veri
+        senkronizasyonu yapmıyor, sadece kullanıcının başlattığı rutin için saatlerce açık kalabilen
+        bir ilerleme sayacı (chronometer) bildirimini ayakta tutuyor - dataSync bu kullanım için
+        Play Store politikasına aykırı (bkz. util/timerNotifications.js). specialUse, Android 14+'ta
+        diğer tiplerin kapsamadığı kullanım senaryoları için var ve aşağıdaki <property> ile
+        Play Console'a gerekçesini bildiriyoruz.
       -->
       <service
         android:name="app.notifee.core.ForegroundService"
-        android:foregroundServiceType="dataSync"
-        android:exported="false" />
+        android:foregroundServiceType="specialUse"
+        android:exported="false">
+        <property
+          android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+          android:value="routine_progress_timer_notification" />
+      </service>
       <activity
 
         android:name=".MainActivity"

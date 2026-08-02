@@ -110,7 +110,7 @@ const buildNotification = (entry, { asForegroundService }) => ({
     timestamp: entry.startedAtMs,
     visibility: AndroidVisibility.PUBLIC,
     ...(asForegroundService
-      ? { foregroundServiceTypes: [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_DATA_SYNC] }
+      ? { foregroundServiceTypes: [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_SPECIAL_USE] }
       : {}),
     actions: [{ title: "Durdur", pressAction: { id: "stop" } }],
     pressAction: { id: "default" },
