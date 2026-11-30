@@ -8,6 +8,7 @@ import { useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
 import { fetchMainRoutines, fetchPomodoroStats } from "../../util/pomodoroCore";
 import { pomodoroStore, usePomodoro } from "../../util/pomodoroStore";
+import { celebrate } from "../../util/badges";
 import { toast } from "../../util/toast";
 import { t } from "../../util/i18n";
 import FocusCard, { usePhaseColor } from "./FocusCard";
@@ -26,7 +27,7 @@ const Pomodoro = () => {
 
   const load = useCallback(async () => {
     const [s, r] = await Promise.all([fetchPomodoroStats(), fetchMainRoutines(), pomodoroStore.refreshSettings()]);
-    if (s) setStats(s);
+    if (s) { setStats(s); celebrate("pomo", s, t("Pomodoro")); }
     if (r) setRoutines(r);
   }, []);
 

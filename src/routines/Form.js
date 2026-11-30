@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Pressable, Switch, View } from "react-native";
 import { Btn, Chip, Icon, IconBtn, T } from "../../components/ui";
 import { Field, Input, Sheet, alpha } from "../../components/ui/extra";
+import { COLORS, ColorPicker, DayPicker, EmojiPicker } from "../../components/ui/pickers";
 import { useTheme } from "../../constants/ThemeContext";
 import { goal, isTruthy } from "../../util/format";
 import { routineStore } from "../../util/routineStore";
@@ -9,9 +10,7 @@ import { toast } from "../../util/toast";
 import { t } from "../../util/i18n";
 import { EmojiBox, PRIORITIES, PriorityTag, confirmDelete } from "./shared";
 
-const COLORS = ["#FF6B6B", "#6366F1", "#3B82F6", "#10B981", "#F59E0B", "#EC4899", "#8B5CF6", "#14B8A6", "#F97316", "#EF4444", "#06B6D4", "#84CC16"];
 const EMOJIS = ["⏱️", "💻", "📚", "🏋️", "🧘", "🇬🇧", "📋", "🎨", "🎵", "✍️", "🏃", "🧠", "🍳", "💤", "🌅", "🎯", "🔬", "📐", "🎸", "🏊", "🚴", "📷", "🌿", "💼"];
-const DAYS = [[1, "Pt", "Pazartesi"], [2, "Sa", "Salı"], [3, "Ça", "Çarşamba"], [4, "Pe", "Perşembe"], [5, "Cu", "Cuma"], [6, "Ct", "Cumartesi"], [0, "Pz", "Pazar"]];
 const GOALS = [15, 30, 45, 60, 90, 120];
 
 const fill = (d) => ({
@@ -41,7 +40,6 @@ const RoutineForm = ({ routine, onClose, onDeleted }) => {
       onClose();
     } catch (error) { toast(error.message, "err"); } finally { setSaving(false); }
   };
-  const cell = (on) => ({ width: 44, height: 44, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? alpha(form.color, 0.16) : colors.surface2, borderWidth: on ? 2 : 1, borderColor: on ? form.color : colors.border });
 
   return (
     <Sheet visible={open} onClose={onClose} title={id ? t("Rutini Düzenle") : t("Yeni Rutin")}
@@ -54,16 +52,8 @@ const RoutineForm = ({ routine, onClose, onDeleted }) => {
         </View>
       </View>
       <Field icon="format-title" label={t("Rutin adı")}><Input value={form.title} onChangeText={(title) => set({ title })} maxLength={60} placeholder={t("Örn. İngilizce çalışma")} accessibilityLabel={t("Rutin adı")} /></Field>
-      <Field icon="emoticon-happy-outline" label={t("Simge")}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-          {(EMOJIS.includes(form.emoji) ? EMOJIS : [...EMOJIS, form.emoji]).map((em) => <Pressable key={em} onPress={() => set({ emoji: em })} accessibilityRole="button" accessibilityLabel={em} accessibilityState={{ selected: form.emoji === em }} style={cell(form.emoji === em)}><T s={22}>{em}</T></Pressable>)}
-        </View>
-      </Field>
-      <Field icon="palette-outline" label={t("Renk")}>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>
-          {COLORS.map((c) => <Pressable key={c} onPress={() => set({ color: c })} accessibilityRole="button" accessibilityLabel={t("Renk {hex}", { hex: c })} accessibilityState={{ selected: form.color === c }} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: c, alignItems: "center", justifyContent: "center", borderWidth: form.color === c ? 3 : 0, borderColor: colors.text }}>{form.color === c ? <Icon name="check" size={18} color="#fff" /> : null}</Pressable>)}
-        </View>
-      </Field>
+      <Field icon="emoticon-happy-outline" label={t("Simge")}><EmojiPicker options={EMOJIS} value={form.emoji} color={form.color} onChange={(emoji) => set({ emoji })} /></Field>
+      <Field icon="palette-outline" label={t("Renk")}><ColorPicker value={form.color} onChange={(color) => set({ color })} /></Field>
       <Field icon="flag-outline" label={t("Öncelik")}>
         <View style={{ flexDirection: "row", gap: 8 }}>
           {PRIORITIES.map(([key, label, icon, c]) => {
@@ -80,14 +70,7 @@ const RoutineForm = ({ routine, onClose, onDeleted }) => {
         </View>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>{GOALS.map((g) => <Chip key={g} small active={form.dailyGoalMinutes === g} onPress={() => setGoal(g)}>{goal(g)}</Chip>)}</View>
       </Field>
-      <Field icon="bell-outline" label={t("Hatırlatma günleri")}>
-        <View style={{ flexDirection: "row", gap: 6 }}>
-          {DAYS.map(([key, short, long]) => {
-            const on = form.reminderDays.includes(key);
-            return <Pressable key={key} onPress={() => set({ reminderDays: on ? form.reminderDays.filter((d) => d !== key) : [...form.reminderDays, key].sort() })} accessibilityRole="button" accessibilityLabel={t(long)} accessibilityState={{ selected: on }} style={{ flex: 1, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? form.color : colors.surface2, borderWidth: 1, borderColor: on ? form.color : colors.border }}><T w="medium" s={13} color={on ? "#fff" : colors.text2}>{t(short)}</T></Pressable>;
-          })}
-        </View>
-      </Field>
+      <Field icon="bell-outline" label={t("Hatırlatma günleri")}><DayPicker value={form.reminderDays} color={form.color} onChange={(reminderDays) => set({ reminderDays })} /></Field>
       <Field icon="notebook-outline" label={t("Not")}><Input multiline value={form.note} onChangeText={(note) => set({ note })} maxLength={500} placeholder={t("Bu rutinle ilgili kısa bir not…")} accessibilityLabel={t("Not")} /></Field>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
         <View style={{ flex: 1, gap: 2 }}><T w="medium">{t("Ana sayfada göster")}</T><T s={12.5} c="text2">{t("Pomodoro ekranındaki rutin listesinde yer alır.")}</T></View>

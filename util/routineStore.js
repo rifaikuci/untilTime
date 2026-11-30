@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { DeviceEventEmitter } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { post, send } from "./api";
+import { celebrate } from "./badges";
 import { duration, isTruthy } from "./format";
 import { stopRoutineCore } from "./routineTimerCore";
 import { getDeviceKey, getOwner, initSession } from "./session";
@@ -56,6 +57,7 @@ const load = async () => {
     if (!Array.isArray(list)) throw new Error(list?.message || t("Rutinler yüklenemedi"));
     const routines = list.map(normalize);
     store(routines);
+    routines.forEach((r) => celebrate(`r${r.id}`, r, r.title));
     reconcileNotifications(routines.filter((r) => r.active).map((r) => ({ id: r.id, deviceId: getDeviceKey(), routineTimesId: r.routineTimesId, title: r.title, emoji: r.emoji, startedAtLocal: r.startedAt })));
   } catch (error) {
     if (mine === seq) emit({ error: snap.routines ? null : error.message });

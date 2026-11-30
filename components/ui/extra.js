@@ -3,12 +3,11 @@ import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, IconBtn, T } from "./index";
 import { FONT, alpha, useTheme } from "../../constants/ThemeContext";
+import { TIERS, bestOf, topTier } from "../../util/badges";
 import { toastStore } from "../../util/toast";
 import { t } from "../../util/i18n";
 
-const TIERS = [[3, "Başlangıç", "🥉"], [7, "Bir hafta", "🥈"], [30, "Bir ay", "🥇"], [100, "Yüz gün", "💎"]];
-export const bestOf = (src) => Math.max(Number(src?.streakDays) || 0, Number(src?.bestStreakDays) || 0);
-export const badgeIcon = (src) => [...TIERS].reverse().find(([d]) => bestOf(src) >= d)?.[2] || "";
+export const badgeIcon = (src) => topTier(src)?.[2] || "";
 
 // Seri rozetleri (web assets/js/badges.js).
 export const Badges = ({ src, title = true }) => {
