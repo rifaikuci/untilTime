@@ -1,0 +1,140 @@
+import { useSyncExternalStore } from "react";
+import { DeviceEventEmitter } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { post, send } from "./api";
+import { duration, isTruthy } from "./format";
+import { stopRoutineCore } from "./routineTimerCore";
+import { getDeviceKey, getOwner, initSession } from "./session";
+import { getPendingQueueCount, syncPendingData } from "./syncService";
+import { TIMER_STOPPED_FROM_NOTIFICATION_EVENT, ensureNotificationPermission, hideTimerNotification, reconcileNotifications, showTimerNotification } from "./timerNotifications";
+import { toast } from "./toast";
+import { t } from "./i18n";
+
+// Rutin listesi ve kronometreler (web assets/js/routines.js kuralları). Son liste hesap başına saklanır: çevrimdışı da açılır.
+let snap = { routines: null, error: null, pending: [] };
+let owner = null;
+const busyIds = new Set();
+const listeners = new Set();
+const emit = (patch) => { snap = { ...snap, ...patch }; listeners.forEach((fn) => fn()); };
+const cacheKey = () => `@untiltime/routines_${getOwner()}`;
+
+const normalize = (r) => {
+  const active = isTruthy(r.active);
+  return {
+    ...r, id: Number(r.id), active, isMainPage: isTruthy(r.isMainPage), dailyGoalMinutes: Number(r.dailyGoalMinutes) || 0,
+    totalAllTimeSeconds: Number(r.totalAllTimeSeconds) || 0, streakDays: Number(r.streakDays) || 0, bestStreakDays: Number(r.bestStreakDays) || 0,
+    routineTimesId: Number(r.routineTimesId) || null,
+    // Mutlak başlangıç: arka planda geçen süreden etkilenmez, önbellekten de doğru okunur.
+    startedAt: active ? Date.now() - (Number(r.totalSeconds) || 0) * 1000 : null,
+  };
+};
+export const elapsed = (r) => (r?.active ? Math.max(0, (Date.now() - r.startedAt) / 1000) : 0);
+const find = (id) => (snap.routines || []).find((r) => String(r.id) === String(id));
+const store = (routines, extra = {}) => {
+  emit({ routines, error: null, ...extra });
+  AsyncStorage.setItem(cacheKey(), JSON.stringify(routines.filter((r) => !r.local))).catch(() => {});
+};
+const patch = (id, changes) => store((snap.routines || []).map((r) => (String(r.id) === String(id) ? { ...r, ...changes } : r)));
+
+let seq = 0;
+const load = async () => {
+  await initSession();
+  if (owner !== getOwner()) {
+    owner = getOwner();
+    emit({ routines: null, error: null });
+    const cached = await AsyncStorage.getItem(cacheKey()).catch(() => null);
+    if (cached && owner === getOwner()) emit({ routines: JSON.parse(cached) });
+  }
+  const mine = ++seq;
+  const forOwner = owner;
+  try {
+    if (await getPendingQueueCount()) await syncPendingData();
+    // Gönderilmemiş değişiklik varken sunucu listesi eskidir: ekrandakinin üstüne yazılmaz.
+    if (await getPendingQueueCount()) { if (!snap.routines) emit({ error: t("İnternet bağlantınızı kontrol edin.") }); return; }
+    const list = await post("getRoutines");
+    if (mine !== seq || forOwner !== getOwner() || busyIds.size) return;
+    if (!Array.isArray(list)) throw new Error(list?.message || t("Rutinler yüklenemedi"));
+    const routines = list.map(normalize);
+    store(routines);
+    reconcileNotifications(routines.filter((r) => r.active).map((r) => ({ id: r.id, deviceId: getDeviceKey(), routineTimesId: r.routineTimesId, title: r.title, emoji: r.emoji, startedAtLocal: r.startedAt })));
+  } catch (error) {
+    if (mine === seq) emit({ error: snap.routines ? null : error.message });
+  }
+};
+
+// Aynı rutinde aynı anda tek işlem.
+const guarded = async (id, fn) => {
+  if (busyIds.has(id)) return false;
+  busyIds.add(id); emit({ pending: [...busyIds] });
+  try { await fn(); return true; } catch (error) { toast(error.message, "err"); return false; } finally { busyIds.delete(id); emit({ pending: [...busyIds] }); }
+};
+const ok = (res, fallback) => { if (!res?.success) throw new Error(res?.message || res?.error || fallback); return res; };
+const said = (res, text) => toast(res.queued ? t("Bağlantı gelince kaydedilecek.") : text, res.queued ? "info" : "ok");
+
+export const routineStore = {
+  load,
+  find,
+  toggle: async (id) => {
+    const r = find(id);
+    if (!r || r.local) return;
+    const done = await guarded(r.id, async () => {
+      if (!r.active) {
+        const startedAt = Date.now();
+        const res = ok(await send("startRoutineTimes", { routineId: r.id, clientStartedAt: startedAt }), t("Sayaç başlatılamadı."));
+        const routineTimesId = Number(res.routineTimesId) || null;
+        patch(r.id, { active: true, startedAt, routineTimesId });
+        ensureNotificationPermission().then((granted) => {
+          if (granted && find(r.id)?.active) showTimerNotification({ routineId: r.id, deviceId: getDeviceKey(), routineTimesId, startedAtMs: startedAt, title: r.title, emoji: r.emoji });
+        });
+      } else {
+        const spent = elapsed(r);
+        const res = ok(await stopRoutineCore({ routineId: r.id, routineTimesId: r.routineTimesId }), t("Sayaç durdurulamadı."));
+        patch(r.id, { active: false, startedAt: null, routineTimesId: null, totalAllTimeSeconds: r.totalAllTimeSeconds + Math.round(spent) });
+        hideTimerNotification(r.id);
+        said(res, t("{emoji} {time} kaydedildi.", { emoji: r.emoji || "⏱️", time: duration(spent) }));
+      }
+    });
+    if (done) load();
+  },
+  toggleMain: (id) => {
+    const r = find(id);
+    return r && !r.local && guarded(r.id, async () => {
+      const res = await send("updateRoutineMainPage", { routineId: r.id });
+      if (res.success === false) throw new Error(res.message);
+      patch(r.id, { isMainPage: !r.isMainPage });
+      said(res, r.isMainPage ? t("Ana sayfadan kaldırıldı.") : t("Ana sayfaya eklendi."));
+    });
+  },
+  remove: (id) => {
+    const r = find(id);
+    return r && !r.local ? guarded(r.id, async () => {
+      const res = ok(await send("deleteRoutine", { routineId: r.id }), t("Rutin silinemedi."));
+      hideTimerNotification(r.id);
+      store(snap.routines.filter((x) => x.id !== r.id));
+      said(res, t("Rutin silindi."));
+    }) : false;
+  },
+  // Formun kaydı: hata olursa form açık kalsın diye fırlatır.
+  save: async (id, payload) => {
+    const res = ok(id ? await send("updateRoutine", { ...payload, routineId: id }) : await send("saveRoutines", payload), t("Rutin kaydedilemedi."));
+    const local = { ...payload, isMainPage: !!payload.isMainPage };
+    if (id) patch(id, local);
+    else if (res.queued) store([...(snap.routines || []), { ...normalize({ ...local, id: -Date.now() }), local: true }]);
+    said(res, id ? t("Rutin güncellendi.") : t("Rutin oluşturuldu. 🎉"));
+    load();
+  },
+  full: async (id) => {
+    try {
+      const d = await post("getRoutineId", { routineId: id });
+      return d && !d.error ? { ...find(id), ...d } : find(id);
+    } catch (error) { return find(id); }
+  },
+};
+
+// Kilit ekranından/bildirimden durdurulan sayaç.
+DeviceEventEmitter.addListener(TIMER_STOPPED_FROM_NOTIFICATION_EVENT, ({ routineId }) => {
+  if (find(routineId)) patch(routineId, { active: false, startedAt: null, routineTimesId: null });
+  load();
+});
+
+export const useRoutines = () => useSyncExternalStore((fn) => { listeners.add(fn); return () => listeners.delete(fn); }, () => snap);

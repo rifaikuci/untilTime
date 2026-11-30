@@ -7,10 +7,14 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createStackNavigator } from "@react-navigation/stack";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { AuthEntry, ForgotPassword, Login, Pomodoro, Register } from "./src";
+import { AuthEntry, ForgotPassword, Login, Register } from "./src/auth";
+import Pomodoro from "./src/pomodoro";
+import Routines from "./src/routines";
+import RoutineDetail from "./src/routines/Detail";
 import More from "./src/more";
 import Soon from "./src/soon";
 import { Icon } from "./components/ui";
+import { ToastHost } from "./components/ui/extra";
 import ZenHost from "./src/zen/ZenHost";
 import { Loading } from "./components";
 import { AuthProvider, useAuth } from "./constants/AuthContext";
@@ -26,13 +30,12 @@ import createWebClient from "./webClient";
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const RoutinesTab = () => <Soon title="Rutinler" icon="format-list-checks" />;
 const HabitsTab = () => <Soon title="Alışkanlıklar" icon="checkbox-marked-outline" />;
 const TasksTab = () => <Soon title="Görevler" icon="clipboard-check-outline" />;
 
 const TABS = [
   ["Pomodoro", "Pomodoro", "timer-outline", Pomodoro],
-  ["Routines", "Rutinler", "format-list-checks", RoutinesTab],
+  ["Routines", "Rutinler", "format-list-checks", Routines],
   ["Habits", "Alışkanlık", "checkbox-marked-outline", HabitsTab],
   ["Tasks", "Görevler", "clipboard-check-outline", TasksTab],
   ["More", "Diğer", "dots-horizontal", More],
@@ -69,6 +72,7 @@ const AppNavigator = () => {
     <NavigationContainer key={lang} theme={{ dark: isDark, fonts, colors: { primary: colors.primary, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, notification: colors.primary } }}>
       <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="Root" component={Tabs} />
+        <Stack.Screen name="RoutineDetail" component={RoutineDetail} />
         <Stack.Screen name="AuthEntry" component={AuthEntry} />
         <Stack.Screen name="AuthLogin" component={Login} />
         <Stack.Screen name="AuthRegister" component={Register} />
@@ -110,7 +114,7 @@ const App = () => {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /></AuthProvider> : null}</ThemeProvider>
+      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /><ToastHost /></AuthProvider> : null}</ThemeProvider>
     </SafeAreaProvider>
   );
 };

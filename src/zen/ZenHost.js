@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Alert, BackHandler, DeviceEventEmitter, Linking, StatusBar, StyleSheet, View } from "react-native";
+import { BackHandler, DeviceEventEmitter, Linking, StatusBar, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { WebView } from "react-native-webview";
 import KeepAwake from "@sayem314/react-native-keep-awake";
 import { useTheme } from "../../constants/ThemeContext";
 import { PHASES } from "../../util/pomodoroCore";
 import { pomodoroStore, usePomodoro } from "../../util/pomodoroStore";
+import { toast } from "../../util/toast";
 import { getLang, subscribeLang, t } from "../../util/i18n";
 import { confirmStop, toggleMain } from "../pomodoro/actions";
 import html from "./zenHtml";
@@ -68,7 +69,7 @@ const ZenHost = () => {
       case "settings": zenStore.close(); DeviceEventEmitter.emit("openPomodoroSettings"); break;
       case "pref": if (["tick", "tickSound", "tickVolume"].includes(m.key)) pomodoroStore.setPref(m.key, m.value); break;
       case "save": AsyncStorage.setItem(SAVED_KEY, JSON.stringify(m.saved)).catch(() => {}); latestSaved.current = m.saved; break;
-      case "toast": Alert.alert("untilTime", m.message); break;
+      case "toast": toast(m.message, "info"); break;
       case "error": console.warn("zen:", m.message); break;
       case "diag": console.log("zen diag", nativeEvent.data); break;
       default:

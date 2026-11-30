@@ -7,6 +7,7 @@ import notifee, {
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DeviceEventEmitter, NativeEventEmitter, NativeModules, Platform } from "react-native";
 import { stopRoutineCore } from "./routineTimerCore";
+import { t } from "./i18n";
 
 // iOS: ios/untilTime/LiveActivityModule.swift'in bridge'i. Live Activity'nin "Durdur" butonu
 // (ios/TimerWidget/StopTimerIntent.swift) ana uygulama sürecinde çalışır (Apple'ın AppIntents
@@ -77,7 +78,7 @@ const ensureChannel = async () => {
   if (channelReady || Platform.OS !== "android") return;
   await notifee.createChannel({
     id: CHANNEL_ID,
-    name: "Rutin Zamanlayıcıları",
+    name: t("Rutinler"),
     importance: AndroidImportance.LOW,
   });
   channelReady = true;
@@ -95,8 +96,8 @@ export const ensureNotificationPermission = async () => {
 
 const buildNotification = (entry, { asForegroundService }) => ({
   id: notificationIdFor(entry.routineId),
-  title: `${entry.emoji ? entry.emoji + " " : ""}${entry.title || "Rutin"}`,
-  body: "Çalışıyor",
+  title: `${entry.emoji ? entry.emoji + " " : ""}${entry.title || t("Rutin")}`,
+  body: t("Çalışıyor"),
   data: { routineId: String(entry.routineId) },
   android: {
     channelId: CHANNEL_ID,
@@ -112,7 +113,7 @@ const buildNotification = (entry, { asForegroundService }) => ({
     ...(asForegroundService
       ? { foregroundServiceTypes: [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_SPECIAL_USE] }
       : {}),
-    actions: [{ title: "Durdur", pressAction: { id: "stop" } }],
+    actions: [{ title: t("Durdur"), pressAction: { id: "stop" } }],
     pressAction: { id: "default" },
   },
 });
@@ -159,7 +160,7 @@ export const showTimerNotification = async ({ routineId, deviceId, routineTimesI
         deviceId != null ? String(deviceId) : "",
         routineTimesId != null ? String(routineTimesId) : "",
         startedAtMs,
-        title || "Rutin",
+        title || t("Rutin"),
         emoji || ""
       );
     } catch (error) {
@@ -249,7 +250,7 @@ export const reconcileNotifications = async (activeRoutinesFromBackend) => {
       const currentIds = await LiveActivityModule.activeRoutineIds();
 
       for (const id of currentIds || []) {
-        if (!activeIds.has(String(id))) {
+        if (!activeIds.has(String(id)) && /^\d+$/.test(String(id))) { // "pomodoro" kartı rutin değildir
           await hideTimerNotification(id);
         }
       }

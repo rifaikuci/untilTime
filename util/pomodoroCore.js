@@ -1,5 +1,4 @@
-import createWebClient from "../webClient";
-import { enqueueAction, getPendingQueueCount, isRetryableError, syncPendingData } from "./syncService";
+import { post, send } from "./api";
 
 export const PHASES = { IDLE: "IDLE", WORK: "WORK", SHORT_BREAK: "SHORT_BREAK", LONG_BREAK: "LONG_BREAK" };
 export const DEFAULT_POMODORO_SETTINGS = { workMinutes: 25, shortBreakMinutes: 5, longBreakMinutes: 15, sessionsBeforeLongBreak: 4 };
@@ -12,26 +11,6 @@ export const getNextPhase = ({ currentPhase, cycleIndex, sessionsBeforeLongBreak
   const perCycle = Number(sessionsBeforeLongBreak) || DEFAULT_POMODORO_SETTINGS.sessionsBeforeLongBreak;
   if (currentPhase !== PHASES.WORK) return { phase: PHASES.WORK, cycleIndex: currentPhase === PHASES.IDLE ? 1 : cycleIndex + 1 };
   return { phase: cycleIndex % perCycle === 0 ? PHASES.LONG_BREAK : PHASES.SHORT_BREAK, cycleIndex };
-};
-
-const post = async (method, payload) => {
-  const client = await createWebClient();
-  return (await client.post("", { method, ...payload })).data;
-};
-
-// Sıra korunur: kuyrukta bekleyen varken yeni istek onu geçemez. Ulaşılamazsa kuyruğa girer ve { queued: true } döner.
-const send = async (method, payload) => {
-  if (await getPendingQueueCount()) await syncPendingData();
-  if (!(await getPendingQueueCount())) {
-    try {
-      const data = await post(method, payload);
-      if (data && typeof data === "object") return data;
-    } catch (error) {
-      if (!isRetryableError(error)) throw new Error(error.response?.data?.message || error.message);
-    }
-  }
-  await enqueueAction(method, payload);
-  return { success: true, queued: true };
 };
 
 // orphanStatus: sunucuda açık kalmış, bu cihazın bilmediği eski tur rutine süre işlemeden kapatılır.

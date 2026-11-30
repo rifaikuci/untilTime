@@ -1203,5 +1203,7 @@
  "Diğer": "More",
  "Yakında": "Coming soon",
  "Bu ekran yeni tasarımla hazırlanıyor.": "This screen is being redesigned.",
- "Misafir": "Guest"
+ "Misafir": "Guest",
+ "Bağlantı gelince kaydedilecek.": "Will be saved when you are back online.",
+ "Eşitlenmeyi bekliyor": "Waiting to sync"
 }

@@ -1,57 +1,18 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, AppState, DeviceEventEmitter, RefreshControl, ScrollView, View } from "react-native";
+import { AppState, DeviceEventEmitter, RefreshControl, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { Card, Icon, IconBtn, T, TopBar } from "../../components/ui";
+import { Badges, Stat } from "../../components/ui/extra";
 import { useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
 import { fetchMainRoutines, fetchPomodoroStats } from "../../util/pomodoroCore";
 import { pomodoroStore, usePomodoro } from "../../util/pomodoroStore";
+import { toast } from "../../util/toast";
 import { t } from "../../util/i18n";
 import FocusCard, { usePhaseColor } from "./FocusCard";
 import SettingsSheet from "./SettingsSheet";
 import { zenStore } from "../zen/zenStore";
-
-const TIERS = [[3, "Başlangıç", "🥉"], [7, "Bir hafta", "🥈"], [30, "Bir ay", "🥇"], [100, "Yüz gün", "💎"]];
-
-const Stat = ({ icon, color, value, label, sub }) => {
-  const { colors } = useTheme();
-  return (
-    <View style={{ width: "48%", flexGrow: 1, padding: 15, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
-      <Icon name={icon} size={19} color={color} />
-      <T w="displayMedium" s={26} style={{ marginTop: 6 }}>{value}</T>
-      <T w="medium" s={12.5} c="text2">{label}</T>
-      {sub ? <T s={12} c="text3">{sub}</T> : null}
-    </View>
-  );
-};
-
-const Badges = ({ current, best }) => {
-  const { colors } = useTheme();
-  const next = TIERS.find(([d]) => best < d);
-  return (
-    <>
-      <T w="semibold" s={13} c="text2" style={{ marginTop: 18, marginBottom: 10 }}>{t("Seri rozetleri")}</T>
-      <View style={{ flexDirection: "row", gap: 8 }}>
-        {TIERS.map(([days, name, icon]) => {
-          const ok = best >= days;
-          return (
-            <View key={days} accessible accessibilityLabel={`${t(name)}, ${t("{n} gün", { n: days })}, ${t(ok ? "kazanıldı" : "kilitli")}`}
-              style={{ flex: 1, alignItems: "center", paddingVertical: 11, paddingHorizontal: 2, borderRadius: 10, borderWidth: 1, borderColor: colors.border, borderStyle: ok ? "solid" : "dashed", backgroundColor: ok ? colors.surface2 : "transparent" }}>
-              <T s={25} style={{ opacity: ok ? 1 : 0.35 }}>{icon}</T>
-              <T w="semibold" s={11.5} c={ok ? "text" : "text3"} numberOfLines={1} adjustsFontSizeToFit>{t(name)}</T>
-              <T s={11} c={ok ? "text2" : "text3"}>{t("{n} gün", { n: days })}</T>
-            </View>
-          );
-        })}
-      </View>
-      <View style={{ marginTop: 12, gap: 8 }}>
-        <T s={13} c="text2">{next ? t("Sonraki: {badge}, {left}", { badge: `${next[2]} ${t(next[1])}`, left: t("{n} gün kaldı", { n: next[0] - current }) }) : t("Tüm rozetleri topladın! 💎")}</T>
-        {next ? <View style={{ height: 6, borderRadius: 6, backgroundColor: colors.ringTrack, overflow: "hidden" }}><View style={{ height: 6, borderRadius: 6, width: `${Math.round(Math.min(1, current / next[0]) * 100)}%`, backgroundColor: colors.flame }} /></View> : null}
-      </View>
-    </>
-  );
-};
 
 const Pomodoro = () => {
   const { colors } = useTheme();
@@ -72,7 +33,7 @@ const Pomodoro = () => {
   useEffect(() => { setStats(null); setRoutines([]); }, [user?.id]);
   useFocusEffect(useCallback(() => { load(); }, [load, user?.id]));
   useEffect(() => { if (completed) load(); }, [completed, load]);
-  useEffect(() => { if (message) Alert.alert("Pomodoro", message.text); }, [message]);
+  useEffect(() => { if (message) toast(message.text, "err", 5000); }, [message]);
   useEffect(() => {
     const sub = AppState.addEventListener("change", (s) => { if (s === "active") load(); });
     const open = DeviceEventEmitter.addListener("openPomodoroSettings", () => setSheet(true));
@@ -99,7 +60,7 @@ const Pomodoro = () => {
             <Stat icon="fire" color={colors.flame} value={t("{n} gün", { n: current })} label={t("Günlük seri")} sub={t("En uzun: {days}", { days: t("{n} gün", { n: best }) })} />
             <Stat icon="trophy-outline" color={phaseColor} value={Number(stats?.allTimeCount) || 0} label={t("Tüm zamanlar")} />
           </View>
-          <Badges current={current} best={best} />
+          <Badges src={stats} />
         </Card>
 
         <Card title={t("Bugünün pomodoroları")} icon="check-circle-outline">
