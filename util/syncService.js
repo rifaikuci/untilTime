@@ -32,11 +32,46 @@ const persistQueue = async (queue) => {
   await AsyncStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
 };
 
-export const enqueueAction = async (method, payload) => {
+// Oku-değiştir-yaz adımları sıraya girer: art arda gelen kayıtlar birbirini ezmez.
+let queueLock = Promise.resolve();
+const editQueue = (fn) => {
+  const run = queueLock.then(async () => persistQueue(fn(await loadQueue())));
+  queueLock = run.catch(() => {});
+  return run;
+};
+
+// Çevrimdışı oluşturulan kayıtların geçici kimliği → sunucudaki kimliği.
+// Kuyruktaki sonraki işlemler (işaretle, düzenle, sil) gönderilirken gerçek kimliğe çevrilir.
+const REFS_KEY = "@untiltime/queue_refs";
+const MAX_REFS = 200;
+let refs = null;
+const refListeners = new Set();
+export const onRefResolved = (fn) => { refListeners.add(fn); return () => refListeners.delete(fn); };
+const loadRefs = async () => {
+  if (!refs) {
+    let saved = {};
+    try { saved = JSON.parse((await AsyncStorage.getItem(REFS_KEY)) || "{}"); } catch (error) { console.warn("Kayıt eşlemesi okunamadı:", error); }
+    refs = refs || saved;
+  }
+  return refs;
+};
+const rememberRef = async (ref, id) => {
+  await loadRefs();
+  refs = Object.fromEntries([...Object.entries(refs), [ref, id]].slice(-MAX_REFS));
+  await AsyncStorage.setItem(REFS_KEY, JSON.stringify(refs));
+  refListeners.forEach((fn) => fn(ref, id));
+};
+export const resolveRefs = async (payload) => {
+  const map = await loadRefs();
+  const real = (v) => (typeof v === "string" && map[v] ? map[v] : Array.isArray(v) ? v.map(real) : v);
+  return Object.fromEntries(Object.entries(payload || {}).map(([k, v]) => [k, real(v)]));
+};
+
+// ref: bu işlem yeni kayıt oluşturuyorsa kaydın geçici kimliği.
+export const enqueueAction = async (method, payload, ref) => {
   await initSession();
-  const queue = await loadQueue();
-  queue.push({ id: generateLocalId(), owner: getOwner(), method, payload, createdAt: Date.now() });
-  await persistQueue(queue);
+  const action = { id: generateLocalId(), owner: getOwner(), method, payload, ref, createdAt: Date.now() };
+  await editQueue((queue) => [...queue, action]);
   // Belki bağlantı aslında var ama tek bir istek başarısız oldu - fırsatçı şekilde hemen dene.
   syncPendingData();
 };
@@ -57,7 +92,8 @@ export const syncPendingData = () => {
         const action = (await loadQueue()).find((a) => (a.owner || "guest") === owner);
         if (!action) break;
         try {
-          const response = await webClient.post("", { method: action.method, ...action.payload });
+          const response = await webClient.post("", { method: action.method, ...(await resolveRefs(action.payload)) });
+          if (action.ref && response?.data?.success && response.data.data?.id) await rememberRef(action.ref, Number(response.data.data.id));
           if (response?.data?.success === false && !isAlreadyAppliedResponse(response.data)) {
             console.warn("Pending action reddedildi, atlanıyor:", action.method, response.data);
           }
@@ -65,7 +101,7 @@ export const syncPendingData = () => {
           if (isRetryableError(error)) break;
           console.warn("Pending action hata verdi, atlanıyor:", action.method, error?.message);
         }
-        await persistQueue((await loadQueue()).filter((a) => a.id !== action.id));
+        await editQueue((queue) => queue.filter((a) => a.id !== action.id));
         synced += 1;
       }
       return { synced, pending: await getPendingQueueCount() };

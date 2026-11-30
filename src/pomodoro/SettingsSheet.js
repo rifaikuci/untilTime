@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, Switch, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Btn, Chip, IconBtn, T } from "../../components/ui";
+import { Btn, Chip, Icon, IconBtn, T } from "../../components/ui";
 import { useTheme } from "../../constants/ThemeContext";
 import { DEFAULT_POMODORO_SETTINGS } from "../../util/pomodoroCore";
 import { pomodoroStore, usePomodoro } from "../../util/pomodoroStore";
@@ -19,6 +19,7 @@ const PREFS = [
   ["autoStartBreaks", "Molaları otomatik başlat", "Odak bitince mola kendiliğinden başlar."],
   ["autoStartWork", "Odağı otomatik başlat", "Mola bitince yeni odak turu kendiliğinden başlar."],
   ["tick", "Tik-tak sesi", "Odak sırasında saat tıkırtısı çalar."],
+  ["keepAwake", "Ekranı açık tut", "Sayaç çalışırken telefon kendiliğinden kilitlenmez. Pili daha hızlı tüketir."],
 ];
 
 const SettingsSheet = ({ visible, onClose }) => {
@@ -27,8 +28,9 @@ const SettingsSheet = ({ visible, onClose }) => {
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState(settings);
   const [saving, setSaving] = useState(false);
+  const [how, setHow] = useState(false);
 
-  useEffect(() => { if (visible) setDraft(settings); }, [visible]);
+  useEffect(() => { if (visible) { setDraft(settings); setHow(false); } }, [visible]);
 
   const save = async () => {
     setSaving(true);
@@ -39,6 +41,7 @@ const SettingsSheet = ({ visible, onClose }) => {
     pomodoroStore.setPref("tickVolume", v);
     zenStore.preview(prefs.tickSound, v);
   };
+  const m = (key) => t("{n} dakika", { n: settings[key] });
   const row = { flexDirection: "row", alignItems: "center" };
 
   return (
@@ -82,6 +85,25 @@ const SettingsSheet = ({ visible, onClose }) => {
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
                 {TICK_SOUNDS.map(([key, name]) => <Chip key={key} small active={prefs.tickSound === key} onPress={() => { pomodoroStore.setPref("tickSound", key); zenStore.preview(key, prefs.tickVolume); }}>{t(name)}</Chip>)}
               </View>
+            </View>
+            <View style={{ borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
+              <Pressable onPress={() => setHow(!how)} accessibilityRole="button" accessibilityState={{ expanded: how }} style={[row, { gap: 10, padding: 14 }]}>
+                <Icon name="lightbulb-outline" size={19} color={colors.primary} />
+                <T w="medium" s={14} style={{ flex: 1 }}>{t("Pomodoro nasıl çalışır?")}</T>
+                <Icon name={how ? "chevron-up" : "chevron-down"} size={21} color={colors.text3} />
+              </Pressable>
+              {how ? (
+                <View style={{ paddingHorizontal: 14, paddingBottom: 12 }}>
+                  {[t("{work} tek bir işe odaklan.", { work: m("workMinutes") }), t("{short} kısa mola ver, ekrandan uzaklaş.", { short: m("shortBreakMinutes") }),
+                    t("Her {cycles} turda bir {long} uzun mola hak edersin.", { cycles: settings.sessionsBeforeLongBreak, long: m("longBreakMinutes") }),
+                    t("Rutine bağlarsan çalıştığın odak süresi rutinine eklenir.")].map((text, i) => (
+                    <View key={i} style={[row, { gap: 12, paddingVertical: 6 }]}>
+                      <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.surface3, alignItems: "center", justifyContent: "center" }}><T w="semibold" s={12.5} color={colors.primary}>{i + 1}</T></View>
+                      <T c="text2" style={{ flex: 1, lineHeight: 20 }}>{text}</T>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
             </View>
             {state ? <T s={12.5} c="text2">{t("Yeni süreler bir sonraki fazdan itibaren geçerli olur.")}</T> : null}
           </ScrollView>

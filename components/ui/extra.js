@@ -1,5 +1,5 @@
 import React, { useSyncExternalStore } from "react";
-import { Modal, Pressable, ScrollView, TextInput, View } from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Icon, IconBtn, T } from "./index";
 import { FONT, alpha, useTheme } from "../../constants/ThemeContext";
@@ -101,17 +101,17 @@ export const Sheet = ({ visible, onClose, title, children, footer, height = "90%
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(20,10,20,0.45)" }}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1, justifyContent: "flex-end", backgroundColor: "rgba(20,10,20,0.45)" }}>
         <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel={t("Kapat")} />
-        <View style={{ maxHeight: height, backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingBottom: insets.bottom + 10 }}>
+        <View style={{ maxHeight: height, flexShrink: 1, backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingBottom: insets.bottom + 10 }}>
           <View style={{ flexDirection: "row", alignItems: "center", padding: 20, paddingBottom: 8, gap: 12 }}>
             <T w="displaySemibold" s={21} style={{ flex: 1 }} numberOfLines={1}>{title}</T>
             <IconBtn icon="close" label={t("Kapat")} onPress={onClose} />
           </View>
-          <ScrollView style={{ flexGrow: 0 }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>{children}</ScrollView>
+          <ScrollView style={{ flexGrow: 0, flexShrink: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 20, paddingTop: 8, gap: 20 }}>{children}</ScrollView>
           {footer ? <View style={{ flexDirection: "row", gap: 10, paddingHorizontal: 20, paddingTop: 10 }}>{footer}</View> : null}
         </View>
-      </View>
+      </KeyboardAvoidingView>
       <ToastHost />
     </Modal>
   );

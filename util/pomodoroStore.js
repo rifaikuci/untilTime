@@ -15,7 +15,7 @@ const CHAIN_MAX_LATE_MS = 2 * 60 * 1000;
 
 let state = null;
 let settings = { ...DEFAULT_POMODORO_SETTINGS };
-let prefs = { autoStartBreaks: true, autoStartWork: true, tick: false, tickSound: "clock", tickVolume: 0.7 };
+let prefs = { autoStartBreaks: true, autoStartWork: true, tick: false, tickSound: "clock", tickVolume: 0.7, keepAwake: false };
 let busy = false;
 let selectedRoutineId = null;
 let completed = 0; // biten odak turu: ekran istatistikleri tazeler

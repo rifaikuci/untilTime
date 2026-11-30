@@ -12,10 +12,12 @@ import Pomodoro from "./src/pomodoro";
 import Routines from "./src/routines";
 import RoutineDetail from "./src/routines/Detail";
 import More from "./src/more";
+import Tasks from "./src/tasks";
 import Soon from "./src/soon";
 import { Icon } from "./components/ui";
 import { ToastHost } from "./components/ui/extra";
 import ZenHost from "./src/zen/ZenHost";
+import AwakeHost from "./src/zen/AwakeHost";
 import { Loading } from "./components";
 import { AuthProvider, useAuth } from "./constants/AuthContext";
 import { FONT, ThemeProvider, useTheme } from "./constants/ThemeContext";
@@ -31,13 +33,12 @@ const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
 const HabitsTab = () => <Soon title="Alışkanlıklar" icon="checkbox-marked-outline" />;
-const TasksTab = () => <Soon title="Görevler" icon="clipboard-check-outline" />;
 
 const TABS = [
   ["Pomodoro", "Pomodoro", "timer-outline", Pomodoro],
   ["Routines", "Rutinler", "format-list-checks", Routines],
   ["Habits", "Alışkanlık", "checkbox-marked-outline", HabitsTab],
-  ["Tasks", "Görevler", "clipboard-check-outline", TasksTab],
+  ["Tasks", "Görevler", "clipboard-check-outline", Tasks],
   ["More", "Diğer", "dots-horizontal", More],
 ];
 const tabIcon = (name) => ({ color }) => <Icon name={name} size={24} color={color} />;
@@ -114,7 +115,7 @@ const App = () => {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /><ToastHost /></AuthProvider> : null}</ThemeProvider>
+      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /><AwakeHost /><ToastHost /></AuthProvider> : null}</ThemeProvider>
     </SafeAreaProvider>
   );
 };

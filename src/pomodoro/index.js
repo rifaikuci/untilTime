@@ -17,7 +17,7 @@ import { zenStore } from "../zen/zenStore";
 const Pomodoro = () => {
   const { colors } = useTheme();
   const { user } = useAuth();
-  const { settings, completed, message } = usePomodoro();
+  const { completed, message } = usePomodoro();
   const phaseColor = usePhaseColor();
   const [routines, setRoutines] = useState([]);
   const [stats, setStats] = useState(null);
@@ -44,7 +44,6 @@ const Pomodoro = () => {
   const today = Number(stats?.todayCount) || 0;
   const current = Number(stats?.streakDays) || 0;
   const best = Math.max(current, Number(stats?.bestStreakDays) || 0);
-  const m = (key) => t("{n} dakika", { n: settings[key] });
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -70,17 +69,6 @@ const Pomodoro = () => {
               {today > 12 ? <T w="medium" s={13} c="text2">+{today - 12}</T> : null}
             </View>
           ) : <T c="text2">{t("Henüz tamamlanan pomodoro yok. İlk turunu başlat!")}</T>}
-        </Card>
-
-        <Card title={t("Pomodoro nasıl çalışır?")} icon="lightbulb-outline">
-          {[t("{work} tek bir işe odaklan.", { work: m("workMinutes") }), t("{short} kısa mola ver, ekrandan uzaklaş.", { short: m("shortBreakMinutes") }),
-            t("Her {cycles} turda bir {long} uzun mola hak edersin.", { cycles: settings.sessionsBeforeLongBreak, long: m("longBreakMinutes") }),
-            t("Rutine bağlarsan çalıştığın odak süresi rutinine eklenir.")].map((text, i) => (
-            <View key={i} style={{ flexDirection: "row", gap: 12, alignItems: "center", paddingVertical: 6 }}>
-              <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.surface2, alignItems: "center", justifyContent: "center" }}><T w="semibold" s={12.5} color={colors.primary}>{i + 1}</T></View>
-              <T c="text2" style={{ flex: 1, lineHeight: 20 }}>{text}</T>
-            </View>
-          ))}
         </Card>
       </ScrollView>
       <SettingsSheet visible={sheet} onClose={() => setSheet(false)} />

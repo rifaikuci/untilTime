@@ -1,5 +1,5 @@
 import createWebClient from "../webClient";
-import { enqueueAction, getPendingQueueCount, isRetryableError, syncPendingData } from "./syncService";
+import { enqueueAction, getPendingQueueCount, isRetryableError, resolveRefs, syncPendingData } from "./syncService";
 import { t } from "./i18n";
 
 // Doğrudan istek. Hata nesnesi: offline (sunucuya ulaşılamadı), message (kullanıcıya gösterilebilir).
@@ -17,15 +17,16 @@ export const post = async (method, payload = {}) => {
 
 // Yazma isteği. Sıra korunur: kuyrukta bekleyen varken yeni istek onu geçemez.
 // Ulaşılamazsa kuyruğa girer ve { success: true, queued: true } döner.
-export const send = async (method, payload = {}) => {
+// ref: çevrimdışı oluşturulan kaydın geçici kimliği (bkz. syncService).
+export const send = async (method, payload = {}, ref = undefined) => {
   if (await getPendingQueueCount()) await syncPendingData();
   if (!(await getPendingQueueCount())) {
     try {
-      return await post(method, payload);
+      return await post(method, await resolveRefs(payload));
     } catch (error) {
       if (!error.retryable) throw error;
     }
   }
-  await enqueueAction(method, payload);
+  await enqueueAction(method, payload, ref);
   return { success: true, queued: true };
 };

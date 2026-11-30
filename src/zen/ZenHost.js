@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore }
 import { BackHandler, DeviceEventEmitter, Linking, StatusBar, StyleSheet, View } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { WebView } from "react-native-webview";
-import KeepAwake from "@sayem314/react-native-keep-awake";
 import { useTheme } from "../../constants/ThemeContext";
 import { PHASES } from "../../util/pomodoroCore";
 import { pomodoroStore, usePomodoro } from "../../util/pomodoroStore";
@@ -87,7 +86,7 @@ const ZenHost = () => {
   if (!mounted) return null;
   return (
     <View style={open ? styles.full : styles.hidden} pointerEvents={open ? "auto" : "none"} accessibilityElementsHidden={!open} importantForAccessibility={open ? "auto" : "no-hide-descendants"}>
-      {open ? <><StatusBar hidden barStyle="light-content" /><KeepAwake /></> : null}
+      {open ? <StatusBar hidden barStyle="light-content" /> : null}
       <WebView
         key={lang}
         ref={ref}

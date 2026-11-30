@@ -1205,5 +1205,9 @@
  "Bu ekran yeni tasarımla hazırlanıyor.": "This screen is being redesigned.",
  "Misafir": "Guest",
  "Bağlantı gelince kaydedilecek.": "Will be saved when you are back online.",
- "Eşitlenmeyi bekliyor": "Waiting to sync"
+ "Eşitlenmeyi bekliyor": "Waiting to sync",
+ "Ekranı açık tut": "Keep the screen on",
+ "Sayaç çalışırken telefon kendiliğinden kilitlenmez. Pili daha hızlı tüketir.": "The phone won't lock by itself while the timer is running. Uses more battery.",
+ "Yeni görev ekle…": "Add a new task…",
+ "{day} için görev ekle…": "Add a task for {day}…"
 }

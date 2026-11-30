@@ -1317,5 +1317,9 @@
  "Bu ekran yeni tasarımla hazırlanıyor.": "يجري إعداد هذه الشاشة بالتصميم الجديد.",
  "Misafir": "زائر",
  "Bağlantı gelince kaydedilecek.": "سيُحفظ عند عودة الاتصال.",
- "Eşitlenmeyi bekliyor": "في انتظار المزامنة"
+ "Eşitlenmeyi bekliyor": "في انتظار المزامنة",
+ "Ekranı açık tut": "إبقاء الشاشة مضاءة",
+ "Sayaç çalışırken telefon kendiliğinden kilitlenmez. Pili daha hızlı tüketir.": "لن يُقفل الهاتف تلقائيًا أثناء عمل المؤقت. يستهلك البطارية بشكل أسرع.",
+ "Yeni görev ekle…": "أضف مهمة جديدة…",
+ "{day} için görev ekle…": "أضف مهمة لـ {day}…"
 }

@@ -21,4 +21,10 @@ export const goal = (minutes) => {
 export const isTruthy = (v) => v === true || v === 1 || v === "1";
 export const MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 export const WEEKDAYS = ["Paz", "Pzt", "Sal", "Çar", "Per", "Cum", "Cmt"];
+export const MONTHS_LONG = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+export const WEEKDAYS_LONG = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+export const WEEKDAYS_TINY = ["Pz", "Pt", "Sa", "Ça", "Pe", "Cu", "Ct"];
+export const parseDay = (s) => { const [y, m, d] = String(s).split("-").map(Number); return new Date(y, m - 1, d); };
+export const addDays = (iso, n) => { const d = parseDay(iso); return isoDay(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
+export const dayDiff = (a, b) => Math.round((parseDay(a) - parseDay(b)) / 86400000);
 export const isoDay = (d) => `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
