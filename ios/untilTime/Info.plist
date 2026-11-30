@@ -43,11 +43,15 @@
 		<true/>
 	</dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string></string>
+	<string/>
 	<key>RCTNewArchEnabled</key>
 	<true/>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Tam ekran arka planı için fotoğraf ya da video çekebilirsin.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Arka plan videosu çekerken ses kaydedilir.</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>AntDesign.ttf</string>
@@ -69,6 +73,14 @@
 		<string>Octicons.ttf</string>
 		<string>SimpleLineIcons.ttf</string>
 		<string>Zocial.ttf</string>
+		<string>PlusJakartaSans-Light.ttf</string>
+		<string>Outfit-Regular.ttf</string>
+		<string>PlusJakartaSans-Medium.ttf</string>
+		<string>Outfit-SemiBold.ttf</string>
+		<string>PlusJakartaSans-SemiBold.ttf</string>
+		<string>PlusJakartaSans-Regular.ttf</string>
+		<string>Outfit-Medium.ttf</string>
+		<string>Outfit-Light.ttf</string>
 	</array>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>

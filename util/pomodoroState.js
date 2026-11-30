@@ -1,13 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
-// usePomodoroTimer.js (React hook) ve pomodoroNotifications.js (bildirim aksiyonu, component
-// ağacı dışında/arka planda tetiklenebilir) bu persist edilmiş durumu ortak kullanır. Ayrı bir
-// dosyada tutulması bilinçli: iki dosya birbirini import ederse (usePomodoroTimer bildirim
-// göstermek için pomodoroNotifications'ı, pomodoroNotifications da durumu okumak için
-// usePomodoroTimer'ı import etmek zorunda kalırdı) circular import oluşurdu - routineTimerCore.js
-// ile timerActions.js/timerNotifications.js arasındaki ayrımın aynısı.
 export const POMODORO_STATE_KEY = "@untiltime/pomodoro_state";
-export const POMODORO_STATE_CHANGED_EVENT = "pomodoroStateChangedFromNotification";
 
 export const readPersistedPomodoroState = async () => {
   try {

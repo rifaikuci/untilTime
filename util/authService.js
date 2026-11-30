@@ -69,34 +69,6 @@ const getRoutineListFromResponse = (data) => {
   return [];
 };
 
-const extractRoutineId = (routine) => (
-  routine?.id
-  ?? routine?.routineId
-  ?? routine?.routine_id
-  ?? null
-);
-
-const purgeDeviceRoutinesBeforeAccountDelete = async () => {
-  const preview = await getAccountDeletionPreview();
-  if (!preview?.success) {
-    throw new Error(preview?.message || "Routine cleanup preview failed");
-  }
-
-  const deviceId = preview.data?.deviceId;
-  const routines = preview.data?.routines || [];
-
-  if (!deviceId) {
-    // Device unknown ise rutin temizligi sunucu tarafinda authDeleteAccount'a birakilir.
-    return;
-  }
-
-  for (const routine of routines) {
-    const routineId = extractRoutineId(routine);
-    if (!routineId) continue;
-    await callBackend("deleteRoutine", { routineId, deviceId });
-  }
-};
-
 export const registerUser = async (payload) => {
   await delay();
 
@@ -171,13 +143,6 @@ export const deleteAccount = async (payload = {}) => {
   await delay();
 
   try {
-    await purgeDeviceRoutinesBeforeAccountDelete();
-  } catch (error) {
-    console.error("Routine cleanup before account delete failed:", error?.response?.status, error?.response?.data || error?.message);
-    return { success: false, message: "Hesap silme öncesi rutinler temizlenemedi. Lütfen tekrar deneyin." };
-  }
-
-  try {
     const data = await callBackend("authDeleteAccount", payload);
     if (data?.success) return data;
     return { success: false, message: data?.message || data?.error || "Hesap silinemedi." };
@@ -185,6 +150,10 @@ export const deleteAccount = async (payload = {}) => {
     console.error("authDeleteAccount failed:", error?.response?.status, error?.response?.data || error?.message);
     return { success: false, message: extractBackendErrorMessage(error, "Hesap silme isteği gönderilemedi.") };
   }
+};
+
+export const logoutUser = async () => {
+  try { await callBackend("authLogout", {}); } catch (error) { /* bağlantı yoksa yalnızca bu cihazda kapanır */ }
 };
 
 export const getAccountDeletionPreview = async () => {

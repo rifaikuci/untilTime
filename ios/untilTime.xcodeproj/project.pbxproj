@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		005B708C5EAC42D3B5E1C47A /* FontAwesome5_Brands.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 44EA5E2D1EBA468B98735F85 /* FontAwesome5_Brands.ttf */; };
+		09804E29DCE04E0BB1DA683A /* PlusJakartaSans-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 66CA7DA91AB84434B303A47A /* PlusJakartaSans-SemiBold.ttf */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		19266AD0D594136FC3D76515 /* PomodoroSkipIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFEBDC366CE7ACD98E83AE68 /* PomodoroSkipIntent.swift */; };
 		2DE1D94DF83149E3BFC2B894 /* FontAwesome6_Solid.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F58A19A3BF03479EABEF7B2E /* FontAwesome6_Solid.ttf */; };
@@ -18,18 +19,24 @@
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
 		7A7156AE865D4CCFB5345302 /* EvilIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 66169A2C7B134858B0321E93 /* EvilIcons.ttf */; };
 		7E6FBC7DCCD7483BB2D10E55 /* Octicons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2D018F47F4E54BACBE465FB4 /* Octicons.ttf */; };
+		8183283A2F064E22A394592D /* Outfit-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9A8AFABB1D4345B588999D6F /* Outfit-Regular.ttf */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
+		848E4D733F8C4FE193C19481 /* Outfit-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D908E31554394DE1B434A0BF /* Outfit-Light.ttf */; };
 		8861E8D0FC1443A5B3AC8871 /* MaterialCommunityIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D640BCA971AE408DB13ACF76 /* MaterialCommunityIcons.ttf */; };
 		8D26E6E83019178900FE22D1 /* WidgetKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8D26E6E73019178900FE22D1 /* WidgetKit.framework */; };
 		8D26E6EA3019178900FE22D1 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 8D26E6E93019178900FE22D1 /* SwiftUI.framework */; };
 		8D26E6FB3019178B00FE22D1 /* TimerWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 8D26E6E63019178900FE22D1 /* TimerWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		989350CD366B40D6965ADDE9 /* Outfit-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 639DE4FC287645C5B3CA10D4 /* Outfit-Medium.ttf */; };
 		9CDC0168965ABC3039A4C73D /* PomodoroActionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B485A70F5E97CC043BB6AF7 /* PomodoroActionService.swift */; };
 		AAE9AB39B11540809C817F77 /* AntDesign.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 38412B817F8B4CA3A730DE6A /* AntDesign.ttf */; };
 		AB6B3D4AB2F93814DA283E92 /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = 491D6EB97DC8D4FC97B92A8F /* SharedActivityAttributes */; };
 		B2FADF63F0C17D2CDA095A6F /* PomodoroStopIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A459B5EC78904229C198DE2 /* PomodoroStopIntent.swift */; };
+		B50EDFC52E1146819620A5E6 /* PlusJakartaSans-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DDA5E9D1FE0447FBBCA8114A /* PlusJakartaSans-Regular.ttf */; };
 		B95B6EE4DDF24AB79A157B13 /* FontAwesome5_Solid.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A4F6599B7B4B4FEDBAC0250D /* FontAwesome5_Solid.ttf */; };
 		BA6905B04E97490C9D7DC03A /* FontAwesome.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 822CAE2F2BE6470F85939A1A /* FontAwesome.ttf */; };
 		BC4E6E5F91754A4B9337FC79 /* FontAwesome6_Brands.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 15EC231CAEF842BCA978B7B8 /* FontAwesome6_Brands.ttf */; };
+		BDADFCF7D05846E1ACD2A2F0 /* Outfit-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 997246403E5F4594B0C007D8 /* Outfit-SemiBold.ttf */; };
+		C1D311F3AF274BCA8BD269E8 /* PlusJakartaSans-Light.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 80ACD941B7FD4C399978E312 /* PlusJakartaSans-Light.ttf */; };
 		C4B8F376E2ADF336AAF5059F /* RoutineStopService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */; };
 		CB1B65CEE1CB2E9F462CFC80 /* libPods-untilTime.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 9D24BCDFD260CECCA500444B /* libPods-untilTime.a */; };
 		CFCE9BB4FAE468D1172D3E8E /* SharedActivityAttributes in Frameworks */ = {isa = PBXBuildFile; productRef = C68EAD9F21EB346811190E93 /* SharedActivityAttributes */; };
@@ -38,6 +45,7 @@
 		DDE0695DFFA8884C80B2FA02 /* LiveActivityModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2722073FE429D1172621BE1 /* LiveActivityModule.swift */; };
 		E1C543C5DEFD42049BC17F75 /* SimpleLineIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 0F9307A575C74CDA8940CFF1 /* SimpleLineIcons.ttf */; };
 		E9B78B77B5EE4069B2E82948 /* FontAwesome5_Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7A700E82BD0B4DB4BBAAFA21 /* FontAwesome5_Regular.ttf */; };
+		EB07B3F111EE48FA8938448C /* PlusJakartaSans-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2E12BD78BE2646478CD1752F /* PlusJakartaSans-Medium.ttf */; };
 		EDD543B67D3344209001F06E /* Zocial.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 4A09E867D98B44FD92BB4619 /* Zocial.ttf */; };
 		EE26CD4075BD4058A6DAA597 /* FontAwesome6_Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = D31CCE882C5B4D66AFE10C18 /* FontAwesome6_Regular.ttf */; };
 		F40B8F179B12425380730F2C /* Feather.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1F9FEB0DEB4B42E3B6741A99 /* Feather.ttf */; };
@@ -79,12 +87,16 @@
 		15EC231CAEF842BCA978B7B8 /* FontAwesome6_Brands.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome6_Brands.ttf; path = ../assets/fonts/FontAwesome6_Brands.ttf; sourceTree = "<group>"; };
 		1F9FEB0DEB4B42E3B6741A99 /* Feather.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Feather.ttf; path = ../assets/fonts/Feather.ttf; sourceTree = "<group>"; };
 		2D018F47F4E54BACBE465FB4 /* Octicons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Octicons.ttf; path = ../assets/fonts/Octicons.ttf; sourceTree = "<group>"; };
+		2E12BD78BE2646478CD1752F /* PlusJakartaSans-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "PlusJakartaSans-Medium.ttf"; path = "../assets/fonts/PlusJakartaSans-Medium.ttf"; sourceTree = "<group>"; };
 		38412B817F8B4CA3A730DE6A /* AntDesign.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = AntDesign.ttf; path = ../assets/fonts/AntDesign.ttf; sourceTree = "<group>"; };
 		44EA5E2D1EBA468B98735F85 /* FontAwesome5_Brands.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Brands.ttf; path = ../assets/fonts/FontAwesome5_Brands.ttf; sourceTree = "<group>"; };
 		4A09E867D98B44FD92BB4619 /* Zocial.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Zocial.ttf; path = ../assets/fonts/Zocial.ttf; sourceTree = "<group>"; };
+		639DE4FC287645C5B3CA10D4 /* Outfit-Medium.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-Medium.ttf"; path = "../assets/fonts/Outfit-Medium.ttf"; sourceTree = "<group>"; };
 		66169A2C7B134858B0321E93 /* EvilIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = EvilIcons.ttf; path = ../assets/fonts/EvilIcons.ttf; sourceTree = "<group>"; };
+		66CA7DA91AB84434B303A47A /* PlusJakartaSans-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "PlusJakartaSans-SemiBold.ttf"; path = "../assets/fonts/PlusJakartaSans-SemiBold.ttf"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = untilTime/AppDelegate.swift; sourceTree = "<group>"; };
 		7A700E82BD0B4DB4BBAAFA21 /* FontAwesome5_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Regular.ttf; path = ../assets/fonts/FontAwesome5_Regular.ttf; sourceTree = "<group>"; };
+		80ACD941B7FD4C399978E312 /* PlusJakartaSans-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "PlusJakartaSans-Light.ttf"; path = "../assets/fonts/PlusJakartaSans-Light.ttf"; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = untilTime/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		822CAE2F2BE6470F85939A1A /* FontAwesome.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome.ttf; path = ../assets/fonts/FontAwesome.ttf; sourceTree = "<group>"; };
 		88B1D1687131E63C46605CE3 /* LiveActivityModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = LiveActivityModule.m; path = untilTime/LiveActivityModule.m; sourceTree = "<group>"; };
@@ -92,7 +104,9 @@
 		8D26E6E63019178900FE22D1 /* TimerWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TimerWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		8D26E6E73019178900FE22D1 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		8D26E6E93019178900FE22D1 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
+		997246403E5F4594B0C007D8 /* Outfit-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-SemiBold.ttf"; path = "../assets/fonts/Outfit-SemiBold.ttf"; sourceTree = "<group>"; };
 		9A459B5EC78904229C198DE2 /* PomodoroStopIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PomodoroStopIntent.swift; path = TimerWidget/PomodoroStopIntent.swift; sourceTree = "<group>"; };
+		9A8AFABB1D4345B588999D6F /* Outfit-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-Regular.ttf"; path = "../assets/fonts/Outfit-Regular.ttf"; sourceTree = "<group>"; };
 		9B485A70F5E97CC043BB6AF7 /* PomodoroActionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PomodoroActionService.swift; path = TimerWidget/PomodoroActionService.swift; sourceTree = "<group>"; };
 		9D24BCDFD260CECCA500444B /* libPods-untilTime.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-untilTime.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		9F26FD93C961459CBFFA5185 /* Ionicons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Ionicons.ttf; path = ../assets/fonts/Ionicons.ttf; sourceTree = "<group>"; };
@@ -104,6 +118,8 @@
 		CCC87859A995381475EC96B7 /* Pods-untilTime.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-untilTime.debug.xcconfig"; path = "Target Support Files/Pods-untilTime/Pods-untilTime.debug.xcconfig"; sourceTree = "<group>"; };
 		D31CCE882C5B4D66AFE10C18 /* FontAwesome6_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome6_Regular.ttf; path = ../assets/fonts/FontAwesome6_Regular.ttf; sourceTree = "<group>"; };
 		D640BCA971AE408DB13ACF76 /* MaterialCommunityIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = MaterialCommunityIcons.ttf; path = ../assets/fonts/MaterialCommunityIcons.ttf; sourceTree = "<group>"; };
+		D908E31554394DE1B434A0BF /* Outfit-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "Outfit-Light.ttf"; path = "../assets/fonts/Outfit-Light.ttf"; sourceTree = "<group>"; };
+		DDA5E9D1FE0447FBBCA8114A /* PlusJakartaSans-Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "PlusJakartaSans-Regular.ttf"; path = "../assets/fonts/PlusJakartaSans-Regular.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 		EFEBDC366CE7ACD98E83AE68 /* PomodoroSkipIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PomodoroSkipIntent.swift; path = TimerWidget/PomodoroSkipIntent.swift; sourceTree = "<group>"; };
 		F10718AB0CB547FF9F5614BD /* Foundation.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = Foundation.ttf; path = ../assets/fonts/Foundation.ttf; sourceTree = "<group>"; };
@@ -181,6 +197,14 @@
 				2D018F47F4E54BACBE465FB4 /* Octicons.ttf */,
 				0F9307A575C74CDA8940CFF1 /* SimpleLineIcons.ttf */,
 				4A09E867D98B44FD92BB4619 /* Zocial.ttf */,
+				80ACD941B7FD4C399978E312 /* PlusJakartaSans-Light.ttf */,
+				9A8AFABB1D4345B588999D6F /* Outfit-Regular.ttf */,
+				2E12BD78BE2646478CD1752F /* PlusJakartaSans-Medium.ttf */,
+				997246403E5F4594B0C007D8 /* Outfit-SemiBold.ttf */,
+				66CA7DA91AB84434B303A47A /* PlusJakartaSans-SemiBold.ttf */,
+				DDA5E9D1FE0447FBBCA8114A /* PlusJakartaSans-Regular.ttf */,
+				639DE4FC287645C5B3CA10D4 /* Outfit-Medium.ttf */,
+				D908E31554394DE1B434A0BF /* Outfit-Light.ttf */,
 			);
 			name = Resources;
 			sourceTree = "<group>";
@@ -374,6 +398,14 @@
 				E1C543C5DEFD42049BC17F75 /* SimpleLineIcons.ttf in Resources */,
 				EDD543B67D3344209001F06E /* Zocial.ttf in Resources */,
 				D07288B7EDF39413D755070D /* PrivacyInfo.xcprivacy in Resources */,
+				C1D311F3AF274BCA8BD269E8 /* PlusJakartaSans-Light.ttf in Resources */,
+				8183283A2F064E22A394592D /* Outfit-Regular.ttf in Resources */,
+				EB07B3F111EE48FA8938448C /* PlusJakartaSans-Medium.ttf in Resources */,
+				BDADFCF7D05846E1ACD2A2F0 /* Outfit-SemiBold.ttf in Resources */,
+				09804E29DCE04E0BB1DA683A /* PlusJakartaSans-SemiBold.ttf in Resources */,
+				B50EDFC52E1146819620A5E6 /* PlusJakartaSans-Regular.ttf in Resources */,
+				989350CD366B40D6965ADDE9 /* Outfit-Medium.ttf in Resources */,
+				848E4D733F8C4FE193C19481 /* Outfit-Light.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

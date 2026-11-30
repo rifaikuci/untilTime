@@ -3,6 +3,11 @@
 
 @interface RCT_EXTERN_MODULE(LiveActivityModule, RCTEventEmitter)
 
+RCT_EXTERN_METHOD(setApiContext:(NSString *)base
+                  deviceKey:(NSString *)deviceKey
+                  token:(NSString *)token
+                  language:(NSString *)language)
+
 RCT_EXTERN_METHOD(areActivitiesEnabled:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 

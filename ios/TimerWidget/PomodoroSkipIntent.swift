@@ -3,7 +3,7 @@ import AppIntents
 import SharedActivityAttributes
 import Foundation
 
-// Live Activity'nin pomodoro "Atla" butonu: mevcut fazı tamamlanmış say, sıradaki faza otomatik
+// Live Activity'nin pomodoro "Atla" butonu: mevcut fazı atla (pomodoro sayılmaz), sıradaki faza otomatik
 // geç - uygulama içindeki "Atla" butonuyla (usePomodoroTimer.js -> advancePhase) birebir aynı
 // davranış, sadece burada JS'e ulaşmadan doğrudan backend'e karşı çalışıyor (PomodoroStopIntent
 // ile aynı gerekçe - bkz. PomodoroActionService.swift).
@@ -58,7 +58,7 @@ struct PomodoroSkipIntent: LiveActivityIntent {
             await PomodoroActionService.finishSession(
                 pomodoroSessionId: sessionIdInt,
                 deviceId: deviceId,
-                status: "COMPLETED"
+                status: "SKIPPED"
             )
         }
 

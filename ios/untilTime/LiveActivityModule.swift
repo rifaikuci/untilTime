@@ -57,6 +57,15 @@ class LiveActivityModule: RCTEventEmitter {
 
     override static func requiresMainQueueSetup() -> Bool { false }
 
+    @objc(setApiContext:deviceKey:token:language:)
+    func setApiContext(_ base: String, deviceKey: String, token: String, language: String) {
+        let d = UserDefaults.standard
+        d.set(base, forKey: "ut_api_base")
+        d.set(deviceKey, forKey: "ut_device_key")
+        d.set(language, forKey: "ut_api_lang")
+        if token.isEmpty { d.removeObject(forKey: "ut_auth_token") } else { d.set(token, forKey: "ut_auth_token") }
+    }
+
     @objc(areActivitiesEnabled:rejecter:)
     func areActivitiesEnabled(_ resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
         resolve(ActivityAuthorizationInfo().areActivitiesEnabled)

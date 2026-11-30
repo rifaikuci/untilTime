@@ -1,52 +1,50 @@
-// WebClient.js - Singleton API Client
+import axios from "axios";
+import { Platform } from "react-native";
+import DeviceInfo from "react-native-device-info";
+import { API_BASE } from "../util/config";
+import { getDeviceKey, getToken, initSession, notifySessionExpired } from "../util/session";
+import { getLang } from "../util/i18n";
 
-import axios from 'axios';
-import { getDeviceInfo } from "../util/deviceInfo";
+let client = null;
 
-let webClientInstance = null;
-
+// Veriler hesaba aittir: "auth-token" varsa hesap, yoksa bu cihaz (device-id). İstekteki userId'ye API güvenmez.
 const createWebClient = async () => {
-  if (webClientInstance) {
-    return webClientInstance;
-  }
+  await initSession();
+  if (client) return client;
 
-  try {
-    const deviceInfo = await getDeviceInfo();
+  client = axios.create({ baseURL: API_BASE, timeout: 12000, headers: { "Content-Type": "application/json" } });
 
-    webClientInstance = axios.create({
-      baseURL: 'https://rifaikuci.com/untilTime/',
-      // baseURL: 'http://192.168.1.43/rifaikuci.com/untilTime/',
-      timeout: 15000,
-      headers: {
-        'Content-Type': 'application/json',
-      },
+  client.interceptors.request.use((config) => {
+    const token = getToken();
+    config.utToken = token;
+    config.headers.set({
+      "device-id": getDeviceKey(),
+      "device-key": getDeviceKey(),
+      "app-version": DeviceInfo.getVersion(),
+      platform: Platform.OS,
+      "platform-version": DeviceInfo.getSystemVersion(),
+      "brand-model": `${DeviceInfo.getBrand()}-${DeviceInfo.getModel()}`,
+      "app-language": getLang(),
+      "notifications-enabled": "1",
+      ...(token ? { "auth-token": token } : {}),
     });
+    return config;
+  });
 
-    // Response interceptor for error handling
-    webClientInstance.interceptors.response.use(
-      (response) => response,
-      (error) => {
-        if (error.response) {
-          console.error('API Error:', error.response.status, error.response.data);
-        } else if (error.request) {
-          // Offline/erişilemez durum genelde çağıran taraf tarafından zaten ele alınıyor
-          // (yerel state + kuyruk); RN'in kırmızı hata ekranını tetiklememek için warn.
-          console.warn('Network Error:', error.message);
-        }
-        return Promise.reject(error);
+  client.interceptors.response.use(
+    (response) => response,
+    (error) => {
+      const { response, config } = error;
+      // Yalnızca hâlâ geçerli sayılan anahtar için: bu sırada yeniden giriş yapıldıysa yeni oturum kapatılmaz.
+      if (response?.status === 401 && response.data?.code === "sessionExpired" && config?.utToken && config.utToken === getToken()) {
+        notifySessionExpired();
       }
-    );
-
-    return webClientInstance;
-  } catch (error) {
-    console.error('Error creating WebClient:', error);
-    throw error;
-  }
+      return Promise.reject(error);
+    }
+  );
+  return client;
 };
 
-// Reset the singleton (useful for logout/re-init)
-export const resetWebClient = () => {
-  webClientInstance = null;
-};
+export const resetWebClient = () => { client = null; };
 
 export default createWebClient;

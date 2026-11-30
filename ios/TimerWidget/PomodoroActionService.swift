@@ -36,11 +36,7 @@ enum PomodoroActionService {
     }
 
     static func finishSession(pomodoroSessionId: Int, deviceId: String, status: String) async {
-        guard let url = URL(string: "https://rifaikuci.com/untilTime/") else { return }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        guard var request = ApiContext.request() else { return }
 
         let body: [String: Any] = [
             "method": "finishPomodoroSession",
@@ -59,11 +55,7 @@ enum PomodoroActionService {
     }
 
     static func startSession(deviceId: String, routineId: String?, sessionType: String, cycleIndex: Int) async -> StartedSession? {
-        guard let url = URL(string: "https://rifaikuci.com/untilTime/") else { return nil }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        guard var request = ApiContext.request() else { return nil }
 
         var body: [String: Any] = [
             "method": "startPomodoroSession",

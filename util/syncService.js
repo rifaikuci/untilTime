@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import createWebClient from "../webClient";
 import { generateLocalId } from "./localId";
+import { getOwner, initSession } from "./session";
 
 const QUEUE_KEY = "@untiltime/pending_actions";
 
@@ -8,6 +9,7 @@ const isNetworkError = (error) => !error?.response;
 
 const isAlreadyAppliedResponse = (data) => {
   if (!data || data.success !== false) return false;
+  if (data.code === "notRunning") return true;
   const message = (data.message || "").toLowerCase();
   return (
     message.includes("zaten çalışıyor") ||
@@ -31,56 +33,53 @@ const persistQueue = async (queue) => {
 };
 
 export const enqueueAction = async (method, payload) => {
+  await initSession();
   const queue = await loadQueue();
-  queue.push({ id: generateLocalId(), method, payload, createdAt: Date.now() });
+  queue.push({ id: generateLocalId(), owner: getOwner(), method, payload, createdAt: Date.now() });
   await persistQueue(queue);
   // Belki bağlantı aslında var ama tek bir istek başarısız oldu - fırsatçı şekilde hemen dene.
   syncPendingData();
 };
 
-let isSyncing = false;
+// Sunucuya ulaşılamadı ya da oturum kapandı: kayıt kuyrukta kalır. Diğer hatalar kalıcıdır.
+export const isRetryableError = (error) => !error?.response || error.response.status >= 500 || [401, 429].includes(error.response.status);
 
-export const syncPendingData = async () => {
-  if (isSyncing) return { synced: 0, pending: (await loadQueue()).length };
-  isSyncing = true;
-
-  let synced = 0;
-  try {
-    let queue = await loadQueue();
-    const webClient = await createWebClient();
-
-    while (queue.length > 0) {
-      const action = queue[0];
-      try {
-        const response = await webClient.post("", {
-          method: action.method,
-          ...action.payload,
-        });
-
-        if (response?.data?.success === false && !isAlreadyAppliedResponse(response.data)) {
-          console.warn("Pending action reddedildi, atlanıyor:", action.method, response.data);
+// Yalnızca şu anki hesabın kayıtları, sırayla gönderilir.
+let running = null;
+export const syncPendingData = () => {
+  running = running || (async () => {
+    let synced = 0;
+    try {
+      await initSession();
+      const webClient = await createWebClient();
+      for (;;) {
+        const owner = getOwner();
+        const action = (await loadQueue()).find((a) => (a.owner || "guest") === owner);
+        if (!action) break;
+        try {
+          const response = await webClient.post("", { method: action.method, ...action.payload });
+          if (response?.data?.success === false && !isAlreadyAppliedResponse(response.data)) {
+            console.warn("Pending action reddedildi, atlanıyor:", action.method, response.data);
+          }
+        } catch (error) {
+          if (isRetryableError(error)) break;
+          console.warn("Pending action hata verdi, atlanıyor:", action.method, error?.message);
         }
-
-        queue = queue.slice(1);
-        await persistQueue(queue);
+        await persistQueue((await loadQueue()).filter((a) => a.id !== action.id));
         synced += 1;
-      } catch (error) {
-        if (isNetworkError(error)) {
-          break; // hâlâ offline, kalanları bir sonraki denemeye bırak
-        }
-        console.error("Pending action hata verdi, atlanıyor:", action.method, error);
-        queue = queue.slice(1);
-        await persistQueue(queue);
       }
+      return { synced, pending: await getPendingQueueCount() };
+    } finally {
+      running = null;
     }
-
-    return { synced, pending: queue.length };
-  } finally {
-    isSyncing = false;
-  }
+  })();
+  return running;
 };
 
-export const getPendingQueueCount = async () => (await loadQueue()).length;
+export const getPendingQueueCount = async () => {
+  const owner = getOwner();
+  return (await loadQueue()).filter((a) => (a.owner || "guest") === owner).length;
+};
 
 const sendRoutineToApi = async (payload) => {
   const webClient = await createWebClient();

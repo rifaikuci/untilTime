@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { DeviceEventEmitter } from "react-native";
 import {
   forgotPassword,
+  logoutUser,
   loginUser,
   loginWithGoogleIdToken,
   registerUser,
@@ -9,9 +10,8 @@ import {
   getAccountDeletionPreview,
 } from "../util/authService";
 import { getGoogleIdToken } from "../util/googleAuth";
-import { resetWebClient } from "../webClient";
-
-const AUTH_SESSION_KEY = "@untiltime/auth_session";
+import { SESSION_EXPIRED_EVENT, getSession, initSession, setSession as storeSession } from "../util/session";
+import { pomodoroStore } from "../util/pomodoroStore";
 
 const AuthContext = createContext(null);
 
@@ -21,32 +21,22 @@ export const AuthProvider = ({ children }) => {
   const [isBusy, setIsBusy] = useState(false);
 
   useEffect(() => {
-    const bootstrap = async () => {
-      try {
-        const raw = await AsyncStorage.getItem(AUTH_SESSION_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.user && parsed?.token) {
-            setSession(parsed);
-          }
-        }
-      } catch (error) {
-        // Corrupted session should not block app startup.
-      } finally {
-        setIsReady(true);
-      }
-    };
-
-    bootstrap();
+    initSession().finally(() => {
+      setSession(getSession());
+      setIsReady(true);
+    });
+    const sub = DeviceEventEmitter.addListener(SESSION_EXPIRED_EVENT, async () => {
+      await storeSession(null);
+      setSession(null);
+      pomodoroStore.ownerChanged();
+    });
+    return () => sub.remove();
   }, []);
 
   const persistSession = useCallback(async (nextSession) => {
-    setSession(nextSession);
-    if (nextSession) {
-      await AsyncStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(nextSession));
-    } else {
-      await AsyncStorage.removeItem(AUTH_SESSION_KEY);
-    }
+    await storeSession(nextSession);
+    setSession(getSession());
+    pomodoroStore.ownerChanged();
   }, []);
 
   const login = useCallback(async (payload) => {
@@ -106,8 +96,10 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(async () => {
+    // Çalışan tur bu hesabındır: oturum kapanmadan bitirilir.
+    await pomodoroStore.stop();
+    await logoutUser();
     await persistSession(null);
-    resetWebClient();
   }, [persistSession]);
 
   const deleteAccount = useCallback(async () => {
@@ -115,18 +107,12 @@ export const AuthProvider = ({ children }) => {
       return { success: false, message: "Aktif oturum bulunamadi." };
     }
 
-    const userId = session.user?.id ?? session.user?.userId ?? session.user?.user_id ?? session.user?.ID ?? null;
-
     setIsBusy(true);
     try {
-      const result = await deleteAccountRequest({
-        userId,
-        token: session?.token,
-      });
+      const result = await deleteAccountRequest({ confirmEmail: session.user.email });
 
       if (result?.success) {
         await persistSession(null);
-        resetWebClient();
       }
 
       return result;
