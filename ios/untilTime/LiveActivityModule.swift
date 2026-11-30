@@ -16,6 +16,8 @@ class LiveActivityModule: RCTEventEmitter {
     private var activities: [String: Activity<TimerActivityAttributes>] = [:]
     private var notificationObserver: NSObjectProtocol?
 
+    private var pomodoroActionObserver: NSObjectProtocol?
+
     override init() {
         super.init()
         notificationObserver = NotificationCenter.default.addObserver(
@@ -26,16 +28,31 @@ class LiveActivityModule: RCTEventEmitter {
             guard let routineId = notification.userInfo?["routineId"] as? String else { return }
             self?.sendEvent(withName: "TimerStoppedFromNotification", body: ["routineId": routineId])
         }
+
+        // PomodoroStopIntent/PomodoroSkipIntent (TimerWidget/) buradan JS'e haber verir -
+        // util/pomodoroNotifications.js'teki NativeEventEmitter dinleyicisi bu event'i alıp
+        // AsyncStorage'daki durumu günceller.
+        pomodoroActionObserver = NotificationCenter.default.addObserver(
+            forName: .pomodoroActionFromNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let userInfo = notification.userInfo else { return }
+            self?.sendEvent(withName: "PomodoroActionFromNotification", body: userInfo)
+        }
     }
 
     deinit {
         if let notificationObserver {
             NotificationCenter.default.removeObserver(notificationObserver)
         }
+        if let pomodoroActionObserver {
+            NotificationCenter.default.removeObserver(pomodoroActionObserver)
+        }
     }
 
     override func supportedEvents() -> [String]! {
-        ["TimerStoppedFromNotification"]
+        ["TimerStoppedFromNotification", "PomodoroActionFromNotification"]
     }
 
     override static func requiresMainQueueSetup() -> Bool { false }
@@ -98,6 +115,48 @@ class LiveActivityModule: RCTEventEmitter {
         } catch {
             liveActivityLog.error("failed to create activity for routineId=\(routineId, privacy: .public): \(error.localizedDescription, privacy: .public)")
             reject("live_activity_error", error.localizedDescription, error)
+        }
+    }
+
+    // Pomodoro fazları arası otomatik geçişte (util/pomodoroNotifications.js) çağrılır: routineId
+    // burada gerçek bir rutin değil, sabit "pomodoro" anahtarıdır (bkz. attributes.routineId).
+    // startActivity'nin aksine attributes değişmez (ActivityAttributes immutable), bu yüzden faz
+    // adı ContentState.phase üzerinden, süre de ContentState.endsAt üzerinden güncellenir.
+    // extra: pomodoroSessionId/cycleIndex/linkedRoutineId/sessionsBeforeLongBreak - Live
+    // Activity'nin "Atla"/"Durdur" butonlarının (PomodoroSkipIntent/PomodoroStopIntent) backend'e
+    // doğru isteği atabilmesi için ihtiyaç duyduğu bağlam, ContentState üzerinden taşınıyor.
+    @objc(updateActivityPhase:endsAtMs:phase:extra:resolver:rejecter:)
+    func updateActivityPhase(
+        _ routineId: String,
+        endsAtMs: NSNumber,
+        phase: String,
+        extra: NSDictionary,
+        resolver resolve: @escaping RCTPromiseResolveBlock,
+        rejecter reject: @escaping RCTPromiseRejectBlock
+    ) {
+        guard let activity = activities[routineId]
+            ?? Activity<TimerActivityAttributes>.activities.first(where: { $0.attributes.routineId == routineId })
+        else {
+            resolve(false)
+            return
+        }
+        activities[routineId] = activity
+
+        let endsAt = Date(timeIntervalSince1970: endsAtMs.doubleValue / 1000)
+        let linkedRoutineIdRaw = extra["linkedRoutineId"] as? String
+        let newState = TimerActivityAttributes.ContentState(
+            startedAt: activity.content.state.startedAt,
+            endsAt: endsAt,
+            phase: phase,
+            pomodoroSessionId: extra["pomodoroSessionId"].map { String(describing: $0) },
+            cycleIndex: extra["cycleIndex"] as? Int,
+            linkedRoutineId: (linkedRoutineIdRaw?.isEmpty ?? true) ? nil : linkedRoutineIdRaw,
+            sessionsBeforeLongBreak: extra["sessionsBeforeLongBreak"] as? Int
+        )
+
+        Task {
+            await activity.update(ActivityContent(state: newState, staleDate: nil))
+            resolve(true)
         }
     }
 

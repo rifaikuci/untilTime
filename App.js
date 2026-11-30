@@ -11,6 +11,8 @@ import {
   FullRoutine,
   Home,
   Login,
+  Pomodoro,
+  PomodoroSettings,
   Profile,
   Register,
 } from "./src";
@@ -25,6 +27,8 @@ import NetInfo from "@react-native-community/netinfo";
 import { syncPendingData } from "./util/syncService";
 import notifee from "react-native-notify-kit";
 import { BACKEND_DEVICE_ID_KEY, handleNotificationEvent, reconcileNotifications } from "./util/timerNotifications";
+import { handlePomodoroNotificationEvent } from "./util/pomodoroNotifications";
+import { reconcilePomodoroState } from "./util/usePomodoroTimer";
 import createWebClient from "./webClient";
 
 const Stack = createStackNavigator();
@@ -74,6 +78,7 @@ const Root = () => {
       <Drawer.Screen name="Home" component={Home} />
       <Drawer.Screen name="FullRoutine" component={FullRoutine} />
       <Drawer.Screen name="AddRoutine" component={AddRoutine} />
+      <Drawer.Screen name="Pomodoro" component={Pomodoro} />
       <Drawer.Screen name="Profile" component={Profile} />
     </Drawer.Navigator>
   );
@@ -117,6 +122,7 @@ const AppNavigator = () => {
         <Stack.Screen name="Root" component={Root} />
         <Stack.Screen name="AddRoutine" component={AddRoutine} />
         <Stack.Screen name="DetailRoutine" component={DetailRoutine} />
+        <Stack.Screen name="PomodoroSettings" component={PomodoroSettings} />
         <Stack.Screen name="AuthEntry" component={AuthEntry} />
         <Stack.Screen name="AuthLogin" component={Login} />
         <Stack.Screen name="AuthRegister" component={Register} />
@@ -172,6 +178,9 @@ function App() {
               // "Durdur" basıldığında) deviceId'ye erişebilmesi için AsyncStorage'a da yazılır.
               await AsyncStorage.setItem(BACKEND_DEVICE_ID_KEY, String(backendDeviceId));
               reconcileActiveTimers(backendDeviceId);
+              reconcilePomodoroState(backendDeviceId).catch((error) => {
+                console.warn("Pomodoro durumu senkronize edilemedi (muhtemelen offline):", error?.message || error);
+              });
             }
           } catch (apiError) {
              // Offline açılış beklenen bir durum; RN'in kırmızı hata ekranını tetiklememek için warn.
@@ -200,9 +209,15 @@ function App() {
       }
     });
 
-    // Uygulama açıkken bildirimdeki "Durdur" aksiyonu buradan yakalanır
-    // (uygulama arka planda/kapalıyken index.js'teki onBackgroundEvent devreye girer).
-    const unsubscribeNotifeeForeground = notifee.onForegroundEvent(handleNotificationEvent);
+    // Uygulama açıkken bildirimdeki "Durdur"/pomodoro "Atla"/"Durdur" aksiyonları buradan
+    // yakalanır (uygulama arka planda/kapalıyken index.js'teki onBackgroundEvent devreye girer).
+    // notifee'nin tek bir global foreground listener'ı olduğundan iki ayrı işleyici yerine
+    // ikisini de çağıran tek bir dispatcher kullanılıyor - her biri kendi ilgilenmediği
+    // pressAction id'lerinde sessizce erken dönüyor.
+    const unsubscribeNotifeeForeground = notifee.onForegroundEvent(async (event) => {
+      await handleNotificationEvent(event);
+      await handlePomodoroNotificationEvent(event);
+    });
 
     return () => {
       unsubscribeNetInfo();

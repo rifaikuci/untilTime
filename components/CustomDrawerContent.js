@@ -39,6 +39,12 @@ const CustomDrawerContent = (props) => {
       description: 'Yeni rutin oluştur',
     },
     {
+      name: 'Pomodoro',
+      label: 'Pomodoro',
+      icon: 'target',
+      description: 'Odaklanma seansları',
+    },
+    {
       name: 'Profile',
       label: 'Profil',
       icon: 'user',

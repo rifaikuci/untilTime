@@ -10,9 +10,37 @@ import Foundation
 public struct TimerActivityAttributes: ActivityAttributes {
     public struct ContentState: Codable, Hashable {
         public var startedAt: Date
+        // Pomodoro fazları için: doluysa Live Activity geri sayım (countdown) modunda render
+        // edilir. Rutin zamanlayıcıları bu alanları hiç set etmez (nil kalır), bu yüzden
+        // startActivity ile oluşturulan mevcut ContentState(startedAt:) çağrıları değişmeden çalışır.
+        public var endsAt: Date?
+        public var phase: String?
+        // Aşağıdaki 4 alan sadece Live Activity'nin "Atla"/"Durdur" butonları (PomodoroSkipIntent/
+        // PomodoroStopIntent) için var - intent'in backend'e doğru isteği atabilmesi için mevcut
+        // fazın tüm bağlamını (hangi seans, hangi tur, hangi rutine bağlı, kaç turda bir uzun mola)
+        // taşıması gerekiyor. deviceId için ayrı bir alan gerekmiyor, çünkü zaten attributes.deviceId
+        // pomodoro Activity'leri için gerçek cihaz id'siyle başlatılıyor.
+        public var pomodoroSessionId: String?
+        public var cycleIndex: Int?
+        public var linkedRoutineId: String?
+        public var sessionsBeforeLongBreak: Int?
 
-        public init(startedAt: Date) {
+        public init(
+            startedAt: Date,
+            endsAt: Date? = nil,
+            phase: String? = nil,
+            pomodoroSessionId: String? = nil,
+            cycleIndex: Int? = nil,
+            linkedRoutineId: String? = nil,
+            sessionsBeforeLongBreak: Int? = nil
+        ) {
             self.startedAt = startedAt
+            self.endsAt = endsAt
+            self.phase = phase
+            self.pomodoroSessionId = pomodoroSessionId
+            self.cycleIndex = cycleIndex
+            self.linkedRoutineId = linkedRoutineId
+            self.sessionsBeforeLongBreak = sessionsBeforeLongBreak
         }
     }
 

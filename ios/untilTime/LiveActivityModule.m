@@ -15,6 +15,13 @@ RCT_EXTERN_METHOD(startActivity:(NSString *)routineId
                   resolver:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 
+RCT_EXTERN_METHOD(updateActivityPhase:(NSString *)routineId
+                  endsAtMs:(nonnull NSNumber *)endsAtMs
+                  phase:(NSString *)phase
+                  extra:(NSDictionary *)extra
+                  resolver:(RCTPromiseResolveBlock)resolve
+                  rejecter:(RCTPromiseRejectBlock)reject)
+
 RCT_EXTERN_METHOD(activeRoutineIds:(RCTPromiseResolveBlock)resolve
                   rejecter:(RCTPromiseRejectBlock)reject)
 

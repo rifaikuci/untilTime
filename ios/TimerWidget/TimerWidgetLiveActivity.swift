@@ -18,18 +18,18 @@ struct TimerWidgetLiveActivity: Widget {
                         .lineLimit(1)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text(context.state.startedAt, style: .timer)
+                    countdownOrElapsedText(context: context)
                         .font(.headline)
                         .monospacedDigit()
                         .frame(width: 64)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    stopButton(context: context)
+                    actionButtons(context: context)
                 }
             } compactLeading: {
                 Text(context.attributes.emoji)
             } compactTrailing: {
-                Text(context.state.startedAt, style: .timer)
+                countdownOrElapsedText(context: context)
                     .monospacedDigit()
                     .frame(width: 42)
             } minimal: {
@@ -38,8 +38,30 @@ struct TimerWidgetLiveActivity: Widget {
         }
     }
 
+    private func isPomodoro(context: ActivityViewContext<TimerActivityAttributes>) -> Bool {
+        context.state.endsAt != nil
+    }
+
+    // context.state.phase ham değer tutar ("WORK"/"SHORT_BREAK"/"LONG_BREAK") - görüntülenecek
+    // Türkçe etiket burada, tek bir yerden (PomodoroActionService.phaseLabel) üretilir; intent'lerin
+    // backend'e göndereceği sessionType ile karışmasın diye ayrı tutuluyor.
     private func titleText(context: ActivityViewContext<TimerActivityAttributes>) -> String {
-        "\(context.attributes.emoji) \(context.attributes.title)"
+        if let phase = context.state.phase {
+            return "\(context.attributes.emoji) \(PomodoroActionService.phaseLabel(phase))"
+        }
+        return "\(context.attributes.emoji) \(context.attributes.title)"
+    }
+
+    // Pomodoro fazlarında hedef bitiş anına (endsAt) doğru geri sayar; rutin zamanlayıcılarında
+    // (endsAt yok) başlangıçtan itibaren ileri sayan mevcut davranış korunur.
+    @ViewBuilder
+    private func countdownOrElapsedText(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
+        if let endsAt = context.state.endsAt {
+            let safeEndsAt = max(endsAt, Date().addingTimeInterval(1))
+            Text(timerInterval: Date()...safeEndsAt, countsDown: true)
+        } else {
+            Text(context.state.startedAt, style: .timer)
+        }
     }
 
     @ViewBuilder
@@ -50,15 +72,26 @@ struct TimerWidgetLiveActivity: Widget {
                     .font(.headline)
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(context.state.startedAt, style: .timer)
+                countdownOrElapsedText(context: context)
                     .font(.system(size: 28, weight: .semibold, design: .rounded))
-                    .monospacedDigit()
                     .foregroundStyle(.white)
             }
             Spacer()
-            stopButton(context: context)
+            actionButtons(context: context)
         }
         .padding()
+    }
+
+    @ViewBuilder
+    private func actionButtons(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
+        if isPomodoro(context: context) {
+            HStack(spacing: 8) {
+                pomodoroSkipButton(context: context)
+                pomodoroStopButton(context: context)
+            }
+        } else {
+            stopButton(context: context)
+        }
     }
 
     @ViewBuilder
@@ -72,5 +105,33 @@ struct TimerWidgetLiveActivity: Widget {
                 .font(.subheadline.weight(.semibold))
         }
         .tint(.red)
+    }
+
+    @ViewBuilder
+    private func pomodoroStopButton(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
+        Button(intent: PomodoroStopIntent(
+            pomodoroSessionId: context.state.pomodoroSessionId ?? "",
+            deviceId: context.attributes.deviceId
+        )) {
+            Text("Durdur")
+                .font(.subheadline.weight(.semibold))
+        }
+        .tint(.red)
+    }
+
+    @ViewBuilder
+    private func pomodoroSkipButton(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
+        Button(intent: PomodoroSkipIntent(
+            pomodoroSessionId: context.state.pomodoroSessionId ?? "",
+            deviceId: context.attributes.deviceId,
+            phase: context.state.phase ?? "WORK",
+            cycleIndex: context.state.cycleIndex ?? 1,
+            linkedRoutineId: context.state.linkedRoutineId ?? "",
+            sessionsBeforeLongBreak: context.state.sessionsBeforeLongBreak ?? 4
+        )) {
+            Text("Atla")
+                .font(.subheadline.weight(.semibold))
+        }
+        .tint(.white.opacity(0.25))
     }
 }

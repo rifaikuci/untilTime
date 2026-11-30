@@ -5,6 +5,8 @@ import DetailRoutine from "./detailRoutine";
 import ReminderList from "./reminderList";
 import { AuthEntry, Login, Register, ForgotPassword } from "./auth";
 import Profile from "./profile";
+import Pomodoro from "./pomodoro";
+import PomodoroSettings from "./pomodoroSettings";
 
 
 export {
@@ -18,4 +20,6 @@ export {
   Register,
   ForgotPassword,
   Profile,
+  Pomodoro,
+  PomodoroSettings,
 }
