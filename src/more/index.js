@@ -6,6 +6,7 @@ import { ACCENTS, useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
 import { LANGS, getLang, setLang, t } from "../../util/i18n";
 
+const PAGES = [["Countdowns", "timer-sand", "Geri sayım"], ["Stats", "chart-bar", "İstatistikler"]];
 const MODES = [["light", "Açık"], ["dark", "Koyu"], ["system", "Sistem"]];
 
 const More = ({ navigation }) => {
@@ -23,6 +24,14 @@ const More = ({ navigation }) => {
             <View style={{ flex: 1 }}><T w="displayMedium" s={18}>{name}</T>{user?.email ? <T s={13} c="text2">{user.email}</T> : null}</View>
           </View>
           {isAuthenticated ? <Btn kind="soft" label={t("Çıkış yap")} disabled={isBusy} onPress={logout} /> : <Btn label={t("Giriş yap")} onPress={() => navigation.navigate("AuthEntry")} />}
+        </Card>
+        <Card style={{ padding: 8 }}>
+          {PAGES.map(([screen, icon, label]) => (
+            <Pressable key={screen} onPress={() => navigation.navigate(screen)} accessibilityRole="button" style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, padding: 12, borderRadius: 16, backgroundColor: pressed ? colors.surface2 : "transparent" })}>
+              <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface2 }}><Icon name={icon} size={21} color={colors.primary} /></View>
+              <T w="medium" s={15.5} style={{ flex: 1 }}>{t(label)}</T><Icon name="chevron-right" size={22} color={colors.text3} />
+            </Pressable>
+          ))}
         </Card>
         <Card title={t("Tema")} icon="theme-light-dark">
           <View style={{ flexDirection: "row", gap: 8 }}>{MODES.map(([k, l]) => <Chip key={k} active={mode === k} onPress={() => setMode(k)}>{t(l)}</Chip>)}</View>

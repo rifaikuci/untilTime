@@ -11,6 +11,8 @@ import { AuthEntry, ForgotPassword, Login, Register } from "./src/auth";
 import Pomodoro from "./src/pomodoro";
 import Routines from "./src/routines";
 import RoutineDetail from "./src/routines/Detail";
+import Countdowns from "./src/countdowns";
+import Stats from "./src/stats";
 import More from "./src/more";
 import Habits from "./src/habits";
 import HabitDetail from "./src/habits/Detail";
@@ -77,6 +79,8 @@ const AppNavigator = () => {
         <Stack.Screen name="RoutineDetail" component={RoutineDetail} />
         <Stack.Screen name="HabitDetail" component={HabitDetail} />
         <Stack.Screen name="HabitYear" component={HabitYear} />
+        <Stack.Screen name="Countdowns" component={Countdowns} />
+        <Stack.Screen name="Stats" component={Stats} />
         <Stack.Screen name="AuthEntry" component={AuthEntry} />
         <Stack.Screen name="AuthLogin" component={Login} />
         <Stack.Screen name="AuthRegister" component={Register} />

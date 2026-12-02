@@ -41,6 +41,9 @@ const body = `
     <button type="button" class="pill-toggle" id="btnTick" aria-pressed="false"></button>
     <div class="sound-pick"><button type="button" class="pill-toggle" id="btnSound"><i class="bi bi-music-note-list"></i><span id="soundName"></span><i class="bi bi-chevron-down"></i></button><div class="sound-pop" id="soundPop" hidden></div></div>
   </div>
+  <button type="button" class="cdz-nav prev" id="cdzPrev" aria-label="{{Önceki geri sayım}}"><i class="bi bi-chevron-up"></i></button>
+  <div class="cdz-body" id="cdzBody"></div>
+  <button type="button" class="cdz-nav next" id="cdzNext" aria-label="{{Sonraki geri sayım}}"><i class="bi bi-chevron-down"></i></button>
   <div class="zen-scenes" id="zenScenes" role="group" aria-label="{{Arka plan seç}}"></div>
 </section>`;
 
@@ -57,6 +60,9 @@ const faces = face('Outfit', 300, path.join(fonts, 'Outfit-Light.ttf'), 'ttf')
 const extra = `${faces}.bi,i.bi{font-style:normal}.bi::before{font-family:bi;font-style:normal;font-weight:400;line-height:1;display:inline-block;vertical-align:-.125em;-webkit-font-smoothing:antialiased}${icons}
 html,body{height:100%;background:#050712;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 body.zen .focus-card{padding-top:max(20px,env(safe-area-inset-top))}
+body:not(.mode-cd) :is(.cdz-body,.cdz-nav){display:none}
+body.mode-cd .focus-card>:is(.phase-tabs,.timer-wrap,.cycle-dots,.controls,.ctrl-caption,.quick-toggles){display:none}
+.cdz-nav[hidden]{display:none!important}
 .zen-upload .name{display:none}
 .zen-bar-main{line-height:1.4}.pill-toggle{line-height:1.3}
 .zen-panel .zen-weather{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.zen-weather .lbl{flex:0 0 auto}.zen-weather::-webkit-scrollbar{display:none}`;

@@ -21,7 +21,7 @@ const js = (v) => JSON.stringify(v).replace(/[<\u2028\u2029]/g, (c) => `\\u${c.c
 const ZenHost = () => {
   const { accent, setForceDark } = useTheme();
   const { state, settings, prefs, busy } = usePomodoro();
-  const { open, preview, routines } = useZen();
+  const { open, countdown, preview, routines } = useZen();
   const lang = useSyncExternalStore(subscribeLang, getLang);
   const ref = useRef(null);
   const [saved, setSaved] = useState(null);
@@ -43,6 +43,7 @@ const ZenHost = () => {
     const sub = state && state.phase !== PHASES.WORK ? `${state.phase === PHASES.LONG_BREAK ? "🌿" : "☕"} ${t("Ekrandan uzaklaş, esne")}` : routine ? `${routine.emoji || "⏱️"} ${routine.title}` : "";
     run(`UTApp.update(${js({ state, settings, prefs, busy, sub, accent })})`);
   }, [ready, state, settings, prefs, busy, routines, accent, run]);
+  useEffect(() => { if (ready) run(`UTApp.setCountdown(${js(countdown)})`); }, [ready, countdown, run]);
   useEffect(() => { if (ready) run(`UTApp.setOpen(${open})`); }, [ready, open, run]);
   useEffect(() => {
     if (!preview) return undefined;
@@ -62,6 +63,7 @@ const ZenHost = () => {
     switch (m.type) {
       case "ready": setReady(true); break;
       case "close": zenStore.close(); break;
+      case "step": DeviceEventEmitter.emit("countdownStep", m.dir); break;
       case "main": toggleMain(); break;
       case "skip": pomodoroStore.skip(); break;
       case "stop": confirmStop(routines); break;

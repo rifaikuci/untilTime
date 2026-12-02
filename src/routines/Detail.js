@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { AppState, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import { AppState, RefreshControl, ScrollView, View } from "react-native";
 import Svg, { Circle } from "react-native-svg";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Btn, Card, Icon, IconBtn, T } from "../../components/ui";
 import { Badges, Empty, Segmented, Stat, Tag, alpha } from "../../components/ui/extra";
+import { BarChart } from "../../components/ui/charts";
 import { useTheme } from "../../constants/ThemeContext";
 import { post } from "../../util/api";
 import { MONTHS, WEEKDAYS, clock, duration, goal, isTruthy, isoDay } from "../../util/format";
@@ -31,32 +32,6 @@ const buckets = (records, range) => {
     return { label: days === 7 ? t(WEEKDAYS[d.getDay()]) : i % 5 === 0 ? String(d.getDate()) : "", tip: `${d.getDate()} ${t(MONTHS[d.getMonth()])} ${t(WEEKDAYS[d.getDay()])}`, seconds: Number(byDate[isoDay(d)]?.totalSeconds) || 0, isToday: i === 0 };
   });
 };
-const niceMax = (sec) => { const m = sec / 60; return ([5, 10, 15, 30, 60, 90, 120, 180, 240, 360, 480, 720, 1440].find((s) => s >= m) || Math.ceil(m / 60) * 60) * 60; };
-const axis = (sec) => { const m = Math.round(sec / 60); return m >= 60 ? t("{n}s", { n: +(m / 60).toFixed(1) }) : t("{n}d", { n: m }); };
-
-const Chart = ({ data, color, total }) => {
-  const { colors } = useTheme();
-  const [pick, setPick] = useState(null);
-  const max = niceMax(Math.max(60, ...data.map((d) => d.seconds)));
-  const sel = pick !== null ? data[pick] : null;
-  return (
-    <View accessible accessibilityLabel={t("Çalışma süresi grafiği, toplam {time}", { time: duration(total) })}>
-      <T s={12.5} c="text2" style={{ minHeight: 20 }}>{sel ? `${sel.tip} · ${duration(sel.seconds)}` : " "}</T>
-      <View style={{ height: 190, direction: "ltr" }}>
-        {[0, 0.5, 1].map((f) => <View key={f} style={{ position: "absolute", left: 0, right: 0, bottom: 24 + f * 156, borderTopWidth: 1, borderTopColor: colors.border }}><T s={10} c="text3" style={{ position: "absolute", left: 0, top: -14 }}>{axis(max * f)}</T></View>)}
-        <View style={{ position: "absolute", left: 28, right: 0, top: 0, bottom: 0, flexDirection: "row", alignItems: "flex-end", gap: data.length > 10 ? 2 : 8 }}>
-          {data.map((d, i) => (
-            <Pressable key={i} onPress={() => setPick(i === pick ? null : i)} style={{ flex: 1, height: "100%", justifyContent: "flex-end" }}>
-              <View style={{ height: d.seconds ? Math.max(3, (d.seconds / max) * 156) : 2, borderTopLeftRadius: 5, borderTopRightRadius: 5, backgroundColor: !d.seconds ? colors.ringTrack : d.isToday || pick === i ? color : alpha(color, 0.5) }} />
-              <View style={{ height: 24, alignItems: "center", justifyContent: "center" }}><View style={{ width: 34, alignItems: "center" }}><T s={10.5} c={d.isToday ? "text" : "text3"} numberOfLines={1}>{d.label}</T></View></View>
-            </Pressable>
-          ))}
-        </View>
-      </View>
-    </View>
-  );
-};
-
 const Goal = ({ r, todaySeconds, color }) => {
   const { colors } = useTheme();
   const done = todaySeconds + elapsed(r); // todaySeconds çalışan oturumu içermez
@@ -162,7 +137,7 @@ const RoutineDetail = ({ navigation, route }) => {
         <Card title={t("Çalışma süresi")} icon="chart-bar" right={<T w="semibold" s={14}>{duration(times.total)}</T>}>
           <Segmented value={range} onChange={setRange} items={RANGES.map(([k, l]) => [k, t(l)])} />
           <View style={{ height: 12 }} />
-          <Chart key={range} data={buckets(times.records, range)} color={c} total={times.total} />
+          <BarChart key={range} data={buckets(times.records, range)} color={c} label={t("Çalışma süresi grafiği, toplam {time}", { time: duration(times.total) })} />
         </Card>
 
         {r.dailyGoalMinutes ? <Goal r={r} todaySeconds={today} color={c} /> : null}

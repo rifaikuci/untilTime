@@ -124,15 +124,53 @@
     $('btnSkip').addEventListener('click', () => post('skip'));
     $('btnLeft').addEventListener('click', () => post(st() ? 'stop' : 'settings'));
 
+    // ── Geri sayım ── (içerik ve sıra uygulamadan gelir; saniyeler burada sayılır)
+    let cds = null; // { id, items: [{ id, emoji, title, color, sub, today, at, from }] }
+    const esc = window.UT.esc;
+    const current = () => cds?.items.find((x) => x.id === cds.id) || null;
+    function renderCountdown() {
+        const cd = current();
+        if (!cd) return;
+        const i = cds.items.indexOf(cd);
+        const unit = (k, l) => `<div class="cd-unit"><b data-u="${k}"></b><span>${l}</span></div>`;
+        $('cdzBody').innerHTML = `<div class="cdz-card" style="--c:${esc(cd.color)}"><span class="cdz-emoji" aria-hidden="true">${esc(cd.emoji)}</span><h2 class="cdz-title">${esc(cd.title)}</h2><p class="cdz-date">${esc(cd.sub)}</p>
+            <div data-live>${cd.today ? `<div class="cd-today">🎉 ${t('Bugün!')}</div>` : `<div class="cd-units">${unit('d', t('gün'))}${unit('h', t('saat'))}${unit('m', t('dakika'))}${unit('s', t('saniye'))}</div>`}</div>
+            <div class="cd-progress"><span id="cdzFill"></span></div>${cds.items.length > 1 ? `<p class="cdz-count">${i + 1} / ${cds.items.length}</p>` : ''}</div>`;
+        $('cdzPrev').hidden = $('cdzNext').hidden = cds.items.length < 2;
+        $('focusCard').style.setProperty('--c', cd.color);
+        tickCountdown();
+    }
+    function tickCountdown() {
+        const cd = current();
+        if (!cd) return;
+        const s = Math.max(0, Math.floor((cd.at - Math.floor(Date.now() / 1000) * 1000) / 1000));
+        const v = { d: Math.floor(s / 86400), h: pad(Math.floor((s % 86400) / 3600)), m: pad(Math.floor((s % 3600) / 60)), s: pad(s % 60) };
+        document.querySelectorAll('#cdzBody [data-u]').forEach((el) => { el.textContent = v[el.dataset.u]; });
+        $('cdzFill').style.width = `${cd.today ? 100 : Math.min(100, Math.max(0, ((Date.now() - cd.from) / (cd.at - cd.from)) * 100))}%`;
+    }
+    function setCountdown(next) {
+        const was = cds?.id;
+        cds = next && next.items.length ? next : null;
+        document.body.classList.toggle('mode-cd', !!cds);
+        $('focusCard').classList.toggle('cdz', !!cds);
+        $('focusCard').toggleAttribute('data-zen-idle-always', !!cds);
+        // Her geri sayımın arka planı ve hava efekti ayrı hatırlanır.
+        if (cds?.id !== was) window.UT.zen.usePrefs(cds ? `ut-cd-scene-${cds.id}` : 'ut-zen-scene', cds ? `ut-cd-weather-${cds.id}` : 'ut-zen-weather');
+        renderCountdown();
+    }
+    $('cdzPrev').addEventListener('click', () => post('step', { dir: -1 }));
+    $('cdzNext').addEventListener('click', () => post('step', { dir: 1 }));
+
     // Çıkış düğmesi ya da başka bir yolla kapanırsa uygulamaya bildir.
     let silent = false;
     document.addEventListener('ut:zen', (e) => { if (!e.detail.open && !silent) post('close'); });
 
-    setInterval(() => { renderClock(); schedule(); }, 250);
+    setInterval(() => { renderClock(); schedule(); tickCountdown(); }, 250);
 
     window.UTApp = {
         update(next) { app = next; render(); if (!ticking()) cancelTicks(); schedule(); },
         setOpen(open) { silent = true; open ? window.UT.zen.open() : window.UT.zen.close(); silent = false; },
+        setCountdown,
         preview,
         diag() { post('diag', { audio: ctx?.state || 'none', scene: document.querySelector('.zen-scene')?.className, kids: document.querySelector('.zen-scene')?.childElementCount, fx: document.querySelectorAll('.zs-fx').length, photo: !!document.querySelector('.zs-photo.in, .zs-video.in') }); },
     };
