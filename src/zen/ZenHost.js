@@ -16,12 +16,12 @@ const SAVED_KEY = "@untiltime/zen";
 const ORIGIN = "https://untiltime.app/";
 const js = (v) => JSON.stringify(v).replace(/[<\u2028\u2029]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
-// Tam ekran odak modu + tik-tak. Web'deki sahneler ve sesler tek bir WebView'da çalışır; yalnızca gerektiğinde açılır
-// (tam ekran açıkken, tik-tak çalarken ya da ses önizlenirken), kapalıyken görünmez.
+// Tam ekran odak modu. Web'deki sahneler tek bir WebView'da çalışır; yalnızca tam ekran açıkken yüklenir.
+// Tik-tak sesi burada değil, TickHost'ta (uygulamanın kendi ses sistemi) çalar.
 const ZenHost = () => {
   const { accent, setForceDark } = useTheme();
   const { state, settings, prefs, busy } = usePomodoro();
-  const { open, countdown, preview, routines } = useZen();
+  const { open, countdown, routines } = useZen();
   const lang = useSyncExternalStore(subscribeLang, getLang);
   const ref = useRef(null);
   const [saved, setSaved] = useState(null);
@@ -29,8 +29,7 @@ const ZenHost = () => {
 
   useEffect(() => { AsyncStorage.getItem(SAVED_KEY).then((raw) => setSaved(raw ? JSON.parse(raw) : {})).catch(() => setSaved({})); }, []);
 
-  const ticking = !!prefs.tick && !!state && !state.waiting && !state.pausedAt && state.phase === PHASES.WORK;
-  const mounted = !!saved && (open || ticking || !!preview);
+  const mounted = !!saved && open;
   const run = useCallback((code) => ref.current?.injectJavaScript(`try{${code}}catch(e){ReactNativeWebView.postMessage(JSON.stringify({type:'error',message:String(e)}))};true;`), []);
 
   useEffect(() => { setForceDark(open); }, [open, setForceDark]);
@@ -45,12 +44,6 @@ const ZenHost = () => {
   }, [ready, state, settings, prefs, busy, routines, accent, run]);
   useEffect(() => { if (ready) run(`UTApp.setCountdown(${js(countdown)})`); }, [ready, countdown, run]);
   useEffect(() => { if (ready) run(`UTApp.setOpen(${open})`); }, [ready, open, run]);
-  useEffect(() => {
-    if (!preview) return undefined;
-    if (ready) run(`UTApp.preview(${js(preview.sound)},${Number(preview.volume)})`);
-    const id = setTimeout(zenStore.clearPreview, 6000);
-    return () => clearTimeout(id);
-  }, [ready, preview, run]);
   useEffect(() => {
     if (!open) return undefined;
     const sub = BackHandler.addEventListener("hardwareBackPress", () => { zenStore.close(); return true; });
@@ -68,6 +61,7 @@ const ZenHost = () => {
       case "skip": pomodoroStore.skip(); break;
       case "stop": confirmStop(routines); break;
       case "settings": zenStore.close(); DeviceEventEmitter.emit("openPomodoroSettings"); break;
+      case "preview": zenStore.preview(m.sound, m.volume); break;
       case "pref": if (["tick", "tickSound", "tickVolume"].includes(m.key)) pomodoroStore.setPref(m.key, m.value); break;
       case "save": AsyncStorage.setItem(SAVED_KEY, JSON.stringify(m.saved)).catch(() => {}); latestSaved.current = m.saved; break;
       case "toast": toast(m.message, "info"); break;

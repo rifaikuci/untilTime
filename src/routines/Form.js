@@ -5,6 +5,7 @@ import { Field, Input, Sheet, alpha } from "../../components/ui/extra";
 import { COLORS, ColorPicker, DayPicker, EmojiPicker } from "../../components/ui/pickers";
 import { useTheme } from "../../constants/ThemeContext";
 import { goal, isTruthy } from "../../util/format";
+import { routineNotif } from "../../util/routineNotif";
 import { routineStore } from "../../util/routineStore";
 import { toast } from "../../util/toast";
 import { t } from "../../util/i18n";
@@ -17,6 +18,7 @@ const fill = (d) => ({
   title: d?.title || "", color: (d?.color || COLORS[0]).toUpperCase(), emoji: d?.emoji || "⏱️", priority: d?.priority || "medium",
   dailyGoalMinutes: Number(d?.dailyGoalMinutes) || 0, reminderDays: (Array.isArray(d?.reminderDays) ? d.reminderDays : []).map(Number),
   note: d?.note || "", isMainPage: d?.isMainPage === undefined ? true : isTruthy(d.isMainPage),
+  notify: d?.id ? routineNotif.shows(d.id) : true,
 });
 
 // routine: undefined = kapalı, null = yeni, nesne = düzenle
@@ -36,7 +38,8 @@ const RoutineForm = ({ routine, onClose, onDeleted }) => {
     if (!title) { toast(t("Rutin adı giriniz."), "err"); return; }
     setSaving(true);
     try {
-      await routineStore.save(id, { ...form, title, note: form.note.trim(), isMainPage: form.isMainPage ? 1 : 0 });
+      const { notify, ...rest } = form;
+      await routineStore.save(id, { ...rest, title, note: form.note.trim(), isMainPage: form.isMainPage ? 1 : 0 }, notify);
       onClose();
     } catch (error) { toast(error.message, "err"); } finally { setSaving(false); }
   };
@@ -75,6 +78,10 @@ const RoutineForm = ({ routine, onClose, onDeleted }) => {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
         <View style={{ flex: 1, gap: 2 }}><T w="medium">{t("Ana sayfada göster")}</T><T s={12.5} c="text2">{t("Pomodoro ekranındaki rutin listesinde yer alır.")}</T></View>
         <Switch value={form.isMainPage} onValueChange={(isMainPage) => set({ isMainPage })} trackColor={{ true: colors.primary }} accessibilityLabel={t("Ana sayfada göster")} />
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ flex: 1, gap: 2 }}><T w="medium">{t("Bildirimde süreyi göster")}</T><T s={12.5} c="text2">{t("Kronometre çalışırken geçen süre kilit ekranında ve bildirimlerde görünür.")}</T></View>
+        <Switch value={form.notify} onValueChange={(notify) => set({ notify })} trackColor={{ true: colors.primary }} accessibilityLabel={t("Bildirimde süreyi göster")} />
       </View>
     </Sheet>
   );

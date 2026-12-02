@@ -182,6 +182,13 @@ export const habitStore = {
       toast(error.message, "err");
     } finally { busy.delete(key); }
   },
+  // Takvimde sürüklenen günler: hepsi işaretlenir ya da hepsinin işareti kalkar.
+  // Zaten istenen durumda olanlar, gelecek ve rutinden otomatik günler atlanır.
+  setDays: (id, dates, done) => {
+    const h = find(id);
+    if (!h) return;
+    dates.filter((d) => d <= today() && !h.auto.includes(d) && h.logs.includes(d) !== done).forEach((d) => habitStore.toggle(id, d));
+  },
   // Formun kaydı: hata olursa form açık kalsın diye fırlatır.
   save: async (id, payload, routine) => {
     const forOwner = owner;

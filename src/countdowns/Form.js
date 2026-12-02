@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { Alert, Switch, View } from "react-native";
+import React, { useEffect, useRef, useState } from "react";
+import { Alert, Pressable, Switch, View } from "react-native";
 import { Btn, Chip, T } from "../../components/ui";
 import { DatePanel, PickerButton, TimePanel } from "../../components/ui/DateTimePicker";
 import { Field, Input, Sheet, alpha } from "../../components/ui/extra";
@@ -49,6 +49,7 @@ const CountdownForm = ({ item, onClose }) => {
     { text: t("Sil"), style: "destructive", onPress: async () => { if (await countdownStore.remove(id)) onClose(); } },
   ]);
 
+  const titleRef = useRef(null);
   const now = new Date();
   const st = form.date ? status({ targetDate: `${form.date} ${form.time || "00:00"}`, repeatYearly: form.repeatYearly }, now) : null;
   const d = form.date ? parseDay(form.date) : null;
@@ -56,15 +57,17 @@ const CountdownForm = ({ item, onClose }) => {
   return (
     <Sheet visible={open} onClose={onClose} title={id ? t("Geri Sayımı Düzenle") : t("Yeni Geri Sayım")}
       footer={<>{id ? <Btn kind="soft" label={t("Sil")} disabled={saving} onPress={confirmDelete} /> : null}<Btn label={saving ? t("Kaydediliyor") : t("Kaydet")} onPress={save} disabled={saving} style={{ flex: 1 }} /></>}>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: alpha(form.color, 0.08), borderWidth: 1, borderColor: alpha(form.color, 0.3) }}>
+      {/* Önizlemeye dokununca Ad alanına odaklanır. */}
+      <Pressable onPress={() => titleRef.current?.focus()} accessibilityRole="button" accessibilityLabel={t("Ad")}
+        style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 18, backgroundColor: alpha(form.color, 0.08), borderWidth: 1, borderColor: alpha(form.color, 0.3), opacity: pressed ? 0.8 : 1 })}>
         <EmojiBox routine={form} />
         <View style={{ flex: 1, gap: 3 }}>
           <T w="displayMedium" s={17} c={form.title.trim() ? "text" : "text3"} numberOfLines={1}>{form.title.trim() || t("Etkinlik adı…")}</T>
           <T s={12.5} c="text2">{st ? `${fmtDate(st.at)} · ${dayWord(st.at, now)}` : t("Tarih seçilmedi")}</T>
         </View>
-      </View>
+      </Pressable>
       {id ? null : <Field icon="lightning-bolt-outline" label={t("Hızlı başla")}><View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>{PRESETS.map((p) => <Chip key={p.title} small onPress={() => usePreset(p)}>{`${p.emoji} ${t(p.title)}`}</Chip>)}</View></Field>}
-      <Field icon="format-title" label={t("Ad")}><Input value={form.title} onChangeText={(title) => set({ title })} maxLength={60} placeholder={t("Örn. YKS sınavı")} accessibilityLabel={t("Ad")} /></Field>
+      <Field icon="format-title" label={t("Ad")}><Input ref={titleRef} value={form.title} onChangeText={(title) => set({ title })} maxLength={60} placeholder={t("Örn. YKS sınavı")} accessibilityLabel={t("Ad")} /></Field>
       <Field icon="calendar-outline" label={t("Tarih")}>
         <PickerButton icon="calendar-month-outline" label={t("Tarih")} empty={!d} open={panel === "date"} text={d ? `${d.getDate()} ${t(MONTHS_LONG[d.getMonth()])} ${d.getFullYear()}, ${t(WEEKDAYS_LONG[d.getDay()])}` : t("Tarih seç")} onPress={() => setPanel(panel === "date" ? null : "date")} />
         {panel === "date" ? <DatePanel value={form.date} onPick={(date) => { set({ date }); setPanel(null); }} /> : null}

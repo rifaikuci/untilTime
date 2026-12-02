@@ -7,12 +7,15 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createStackNavigator } from "@react-navigation/stack";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
-import { AuthEntry, ForgotPassword, Login, Register } from "./src/auth";
+import { Auth } from "./src/auth";
 import Pomodoro from "./src/pomodoro";
 import Routines from "./src/routines";
 import RoutineDetail from "./src/routines/Detail";
 import Countdowns from "./src/countdowns";
 import Stats from "./src/stats";
+import Guide from "./src/guide";
+import Profile from "./src/profile";
+import Motivation from "./src/motivation";
 import More from "./src/more";
 import Habits from "./src/habits";
 import HabitDetail from "./src/habits/Detail";
@@ -23,6 +26,7 @@ import { ToastHost } from "./components/ui/extra";
 import BadgeHost from "./components/ui/BadgeHost";
 import ZenHost from "./src/zen/ZenHost";
 import AwakeHost from "./src/zen/AwakeHost";
+import TickHost from "./src/zen/TickHost";
 import { Loading } from "./components";
 import { AuthProvider, useAuth } from "./constants/AuthContext";
 import { FONT, ThemeProvider, useTheme } from "./constants/ThemeContext";
@@ -31,24 +35,29 @@ import { pomodoroStore } from "./util/pomodoroStore";
 import { handlePomodoroNotificationEvent } from "./util/pomodoroNotifications";
 import { initSession, refreshNativeContext } from "./util/session";
 import { syncPendingData } from "./util/syncService";
+import { routineNotif } from "./util/routineNotif";
 import { BACKEND_DEVICE_ID_KEY, handleNotificationEvent } from "./util/timerNotifications";
 import createWebClient from "./webClient";
+import { PageBack } from "./components/ui/PageBack";
+import { PAGES, PAGE_KEYS, navTabs, useTabs } from "./util/navTabs";
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
 
-const TABS = [
-  ["Pomodoro", "Pomodoro", "timer-outline", Pomodoro],
-  ["Routines", "Rutinler", "format-list-checks", Routines],
-  ["Habits", "Alışkanlık", "checkbox-marked-outline", Habits],
-  ["Tasks", "Görevler", "clipboard-check-outline", Tasks],
-  ["More", "Diğer", "dots-horizontal", More],
-];
+// Alt menüye konabilen sayfalar (util/navTabs.js: hangileri seçili). Her biri iki kez kayıtlıdır:
+// sekme olarak (geri oku yok) ve "…Page" adıyla geri oklu sayfa olarak (alt menüde değilken Diğer'den açılır).
+const SCREENS = { Pomodoro, Routines, Habits, Tasks, Countdowns, Stats };
+const wrap = (Screen, back) => (props) => (
+  <PageBack.Provider value={back ? () => props.navigation.goBack() : null}><Screen {...props} /></PageBack.Provider>
+);
+const AS_TAB = Object.fromEntries(PAGE_KEYS.map((k) => [k, wrap(SCREENS[k], false)]));
+const AS_PAGE = Object.fromEntries(PAGE_KEYS.map((k) => [k, wrap(SCREENS[k], true)]));
 const tabIcon = (name) => ({ color }) => <Icon name={name} size={24} color={color} />;
 
 const Tabs = () => {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const tabs = useTabs();
   return (
     <Tab.Navigator screenOptions={{
       headerShown: false,
@@ -57,7 +66,8 @@ const Tabs = () => {
       tabBarLabelStyle: { fontFamily: FONT.medium, fontSize: 11 },
       tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 58 + insets.bottom, paddingTop: 6, paddingBottom: insets.bottom + (Platform.OS === "android" ? 6 : 0) },
     }}>
-      {TABS.map(([name, label, icon, component]) => <Tab.Screen key={name} name={name} component={component} options={{ tabBarLabel: t(label), title: t(label), tabBarIcon: tabIcon(icon) }} />)}
+      {tabs.map((name) => <Tab.Screen key={name} name={name} component={AS_TAB[name]} options={{ tabBarLabel: t(PAGES[name].label), title: t(PAGES[name].label), tabBarIcon: tabIcon(PAGES[name].icon) }} />)}
+      <Tab.Screen name="More" component={More} options={{ tabBarLabel: t("Diğer"), title: t("Diğer"), tabBarIcon: tabIcon("dots-horizontal") }} />
     </Tab.Navigator>
   );
 };
@@ -79,12 +89,11 @@ const AppNavigator = () => {
         <Stack.Screen name="RoutineDetail" component={RoutineDetail} />
         <Stack.Screen name="HabitDetail" component={HabitDetail} />
         <Stack.Screen name="HabitYear" component={HabitYear} />
-        <Stack.Screen name="Countdowns" component={Countdowns} />
-        <Stack.Screen name="Stats" component={Stats} />
-        <Stack.Screen name="AuthEntry" component={AuthEntry} />
-        <Stack.Screen name="AuthLogin" component={Login} />
-        <Stack.Screen name="AuthRegister" component={Register} />
-        <Stack.Screen name="AuthForgotPassword" component={ForgotPassword} />
+        {PAGE_KEYS.map((k) => <Stack.Screen key={k} name={`${k}Page`} component={AS_PAGE[k]} />)}
+        <Stack.Screen name="Guide" component={Guide} />
+        <Stack.Screen name="Profile" component={Profile} />
+        <Stack.Screen name="Motivation" component={Motivation} />
+        <Stack.Screen name="AuthEntry" component={Auth} />
       </Stack.Navigator>
     </NavigationContainer>
   );
@@ -109,6 +118,8 @@ const App = () => {
       await loadLang();
       await initSession();
       await pomodoroStore.load();
+      await navTabs.load();
+      await routineNotif.load();
       setReady(true);
       registerDevice();
     })();
@@ -122,7 +133,7 @@ const App = () => {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /><AwakeHost /><BadgeHost /><ToastHost /></AuthProvider> : null}</ThemeProvider>
+      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /><TickHost /><AwakeHost /><BadgeHost /><ToastHost /></AuthProvider> : null}</ThemeProvider>
     </SafeAreaProvider>
   );
 };

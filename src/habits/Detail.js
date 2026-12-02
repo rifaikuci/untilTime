@@ -19,6 +19,7 @@ const HabitDetail = ({ navigation, route }) => {
   const now = parseDay(today);
   const [offset, setOffset] = useState(0); // bu aydan kaç ay geri (0 ya da eksi)
   const [form, setForm] = useState(undefined);
+  const [dragging, setDragging] = useState(false); // takvimde sürüklerken kaydırma durur
   const h = habits ? habitStore.find(route.params?.id) : null;
   useEffect(() => { habitStore.load(); }, []);
 
@@ -40,7 +41,7 @@ const HabitDetail = ({ navigation, route }) => {
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
       {bar}
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 16, paddingBottom: 40 }}>
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 16, paddingBottom: 40 }}>
         <View style={{ borderRadius: 26, padding: 18, gap: 14, backgroundColor: colors.surface, borderWidth: 1, borderColor: alpha(h.color, 0.3), overflow: "hidden" }}>
           <View pointerEvents="none" style={{ position: "absolute", inset: 0, backgroundColor: alpha(h.color, 0.07) }} />
           <View style={{ flexDirection: "row", gap: 14, alignItems: "center" }}>
@@ -71,7 +72,8 @@ const HabitDetail = ({ navigation, route }) => {
               <View style={{ opacity: offset ? 1 : 0.35 }} pointerEvents={offset ? "auto" : "none"}><IconBtn icon="chevron-right" label={t("Sonraki ay")} onPress={() => setOffset(Math.min(0, offset + 1))} /></View>
             </View>
             {offset ? <Pressable onPress={() => setOffset(0)} accessibilityRole="button" style={{ alignSelf: "center", padding: 4 }}><T w="medium" s={13} color={colors.primary}>{t("Bu aya dön")}</T></Pressable> : null}
-            <MonthGrid h={h} year={y} month={m} now={today} />
+            <MonthGrid h={h} year={y} month={m} now={today} onDrag={setDragging} />
+            <T s={12.5} c="text3" style={{ textAlign: "center" }}>{t("Ardışık günler için bir güne basılı tut ve sürükle.")}</T>
             <Legend h={h} />
             <Btn kind="soft" label={t("Tüm ayları gör")} onPress={() => navigation.navigate("HabitYear", { id: route.params?.id, year: y })} />
           </View>

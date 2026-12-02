@@ -57,7 +57,7 @@ const displayPomodoroOngoingNotification = async ({ label, endsAt }) => {
   try {
     await notifee.displayNotification({
       id: ONGOING_NOTIFICATION_ID,
-      title: `🍅 ${label}`,
+      title: label,
       body: formatRemaining(endsAt),
       data: { kind: "pomodoro" },
       android: {
@@ -134,7 +134,7 @@ export const showPomodoroPhaseNotification = async ({
           "",
           Date.now(),
           label,
-          "🍅"
+          "" // Pomodoro kartında emoji yerine logo gösterilir (TimerWidgetLiveActivity.swift).
         );
       }
       if (LiveActivityModule.updateActivityPhase) {
@@ -160,7 +160,7 @@ export const showPomodoroPhaseNotification = async ({
     await notifee.createTriggerNotification(
       {
         id: ALERT_NOTIFICATION_ID,
-        title: `🍅 ${label}`,
+        title: label,
         body: t("Süre doldu."),
         data: { kind: "pomodoro" },
         android: {

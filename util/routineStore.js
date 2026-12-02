@@ -8,6 +8,7 @@ import { stopRoutineCore } from "./routineTimerCore";
 import { getDeviceKey, getOwner, initSession } from "./session";
 import { getPendingQueueCount, syncPendingData } from "./syncService";
 import { TIMER_STOPPED_FROM_NOTIFICATION_EVENT, ensureNotificationPermission, hideTimerNotification, reconcileNotifications, showTimerNotification } from "./timerNotifications";
+import { routineNotif } from "./routineNotif";
 import { toast } from "./toast";
 import { t } from "./i18n";
 
@@ -58,7 +59,8 @@ const load = async () => {
     const routines = list.map(normalize);
     store(routines);
     routines.forEach((r) => celebrate(`r${r.id}`, r, r.title));
-    reconcileNotifications(routines.filter((r) => r.active).map((r) => ({ id: r.id, deviceId: getDeviceKey(), routineTimesId: r.routineTimesId, title: r.title, emoji: r.emoji, startedAtLocal: r.startedAt })));
+    // Bildirimi kapatılan rutinler listede olmayınca kartları da kapanır.
+    reconcileNotifications(routines.filter((r) => r.active && routineNotif.shows(r.id)).map((r) => ({ id: r.id, deviceId: getDeviceKey(), routineTimesId: r.routineTimesId, title: r.title, emoji: r.emoji, startedAtLocal: r.startedAt })));
   } catch (error) {
     if (mine === seq) emit({ error: snap.routines ? null : error.message });
   }
@@ -85,8 +87,8 @@ export const routineStore = {
         const res = ok(await send("startRoutineTimes", { routineId: r.id, clientStartedAt: startedAt }), t("Sayaç başlatılamadı."));
         const routineTimesId = Number(res.routineTimesId) || null;
         patch(r.id, { active: true, startedAt, routineTimesId });
-        ensureNotificationPermission().then((granted) => {
-          if (granted && find(r.id)?.active) showTimerNotification({ routineId: r.id, deviceId: getDeviceKey(), routineTimesId, startedAtMs: startedAt, title: r.title, emoji: r.emoji });
+        if (routineNotif.shows(r.id)) ensureNotificationPermission().then((granted) => {
+          if (granted && find(r.id)?.active && routineNotif.shows(r.id)) showTimerNotification({ routineId: r.id, deviceId: getDeviceKey(), routineTimesId, startedAtMs: startedAt, title: r.title, emoji: r.emoji });
         });
       } else {
         const spent = elapsed(r);
@@ -112,13 +114,17 @@ export const routineStore = {
     return r && !r.local ? guarded(r.id, async () => {
       const res = ok(await send("deleteRoutine", { routineId: r.id }), t("Rutin silinemedi."));
       hideTimerNotification(r.id);
+      routineNotif.forget(r.id);
       store(snap.routines.filter((x) => x.id !== r.id));
       said(res, t("Rutin silindi."));
     }) : false;
   },
   // Formun kaydı: hata olursa form açık kalsın diye fırlatır.
-  save: async (id, payload) => {
+  // notify: kronometre bildirimde/kilit ekranında görünsün mü (sunucuya gitmez, bu cihazda saklanır).
+  save: async (id, payload, notify = true) => {
     const res = ok(id ? await send("updateRoutine", { ...payload, routineId: id }) : await send("saveRoutines", payload), t("Rutin kaydedilemedi."));
+    const savedId = id || Number(res.routineId);
+    if (savedId) routineNotif.set(savedId, notify);
     const local = { ...payload, isMainPage: !!payload.isMainPage };
     if (id) patch(id, local);
     else if (res.queued) store([...(snap.routines || []), { ...normalize({ ...local, id: -Date.now() }), local: true }]);

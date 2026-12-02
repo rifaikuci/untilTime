@@ -1,307 +1,194 @@
-import React, { useMemo, useState } from "react";
-import { Alert, Modal, SafeAreaView, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import Icon from "react-native-vector-icons/Feather";
-import { Header } from "../../components";
+import React, { useCallback, useState } from "react";
+import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useFocusEffect } from "@react-navigation/native";
+import ImagePicker from "react-native-image-crop-picker";
+import { Btn, Card, Icon, T } from "../../components/ui";
+import Avatar from "../../components/ui/Avatar";
+import PageHead from "../../components/ui/PageHead";
+import { Input, Sheet, alpha } from "../../components/ui/extra";
 import { useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
-import { SHADOWS, SIZES } from "../../constants/theme";
+import { MONTHS_LONG } from "../../util/format";
+import { toast } from "../../util/toast";
+import { t } from "../../util/i18n";
+
+// Profil (web /profil ile aynı bölümler): fotoğraf, e-posta doğrulama, giriş yöntemleri, çıkış ve hesap silme.
+const pickOptions = () => ({ width: 512, height: 512, cropping: true, cropperCircleOverlay: true, includeBase64: true, mediaType: "photo", forceJpg: true, compressImageQuality: 0.85,
+  cropperToolbarTitle: t("Fotoğrafı ayarla"), cropperChooseText: t("Kaydet"), cropperCancelText: t("Vazgeç") });
+
+const since = (iso) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? `${Number(m[3])} ${t(MONTHS_LONG[Number(m[2]) - 1])} ${m[1]}` : "";
+};
+
+const Pill = ({ ok, label }) => {
+  const { colors } = useTheme();
+  const c = ok ? colors.success : colors.danger;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", paddingHorizontal: 9, paddingVertical: 4, borderRadius: 999, backgroundColor: alpha(c, 0.12) }}>
+      <Icon name={ok ? "check-decagram" : "alert-circle-outline"} size={14} color={c} /><T w="semibold" s={12} color={c}>{label}</T>
+    </View>
+  );
+};
+
+const Method = ({ icon, title, state, ok, action }) => {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 }}>
+      <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface2 }}><Icon name={icon} size={20} color={colors.text2} /></View>
+      <View style={{ flex: 1 }}><T w="medium" s={15}>{title}</T><T s={12.5} c="text2">{state}</T></View>
+      {ok ? <Icon name="check-circle" size={20} color={colors.success} /> : action}
+    </View>
+  );
+};
+
+const Small = ({ label, onPress, disabled, danger }) => {
+  const { colors } = useTheme();
+  return (
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" style={({ pressed }) => ({ alignSelf: "flex-start", paddingHorizontal: 12, paddingVertical: 8, borderRadius: 11, backgroundColor: danger ? alpha(colors.danger, 0.12) : colors.surface2, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 })}>
+      <T w="semibold" s={13} color={danger ? colors.danger : colors.text}>{label}</T>
+    </Pressable>
+  );
+};
 
 const Profile = ({ navigation }) => {
   const { colors } = useTheme();
-  const { user, isAuthenticated, deleteAccount, getDeleteAccountPreview, isBusy } = useAuth();
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [isPreparingDelete, setIsPreparingDelete] = useState(false);
-  const [isDeleteModalVisible, setIsDeleteModalVisible] = useState(false);
-  const [deletePreview, setDeletePreview] = useState({
-    routineCount: 0,
-    routineTitles: [],
-  });
+  const { user, isAuthenticated, isBusy, logout, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification, requestPasswordReset } = useAuth();
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [sending, setSending] = useState(null); // "verify" | "password"
+  const [deleting, setDeleting] = useState(false);
+  const [confirm, setConfirm] = useState("");
 
-  const displayName = useMemo(() => {
-    const fullName = `${user?.firstName || ""} ${user?.lastName || ""}`.trim();
-    if (fullName) return fullName;
-    return "Kullanıcı";
-  }, [user]);
+  useFocusEffect(useCallback(() => { refreshUser(); }, [refreshUser]));
 
-  const menuItems = [
-    { key: "notifications", label: "Bildirim Tercihleri", icon: "bell", description: "Yakında" },
-    { key: "security", label: "Güvenlik", icon: "shield", description: "Yakında" },
-    { key: "support", label: "Destek", icon: "help-circle", description: "Yakında" },
-  ];
+  if (!isAuthenticated || !user) {
+    return (
+      <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <PageHead title={t("Profil")} onBack={() => navigation.goBack()} />
+        <View style={{ padding: 16 }}><Btn label={t("Giriş yap")} onPress={() => navigation.navigate("AuthEntry")} /></View>
+      </SafeAreaView>
+    );
+  }
 
-  const openAuthFlow = () => {
-    const parent = navigation.getParent();
-    if (parent) {
-      parent.navigate("AuthEntry");
-      return;
-    }
+  const name = user.fullName || `${user.firstName || ""} ${user.lastName || ""}`.trim();
+  const verified = user.emailVerified !== false;
+  const knowsMethods = "google" in user || "hasPassword" in user;
+  const memberSince = since(user.createdAt);
 
-    navigation.navigate("AuthEntry");
-  };
-
-  const handleDeleteAccount = async () => {
-    if (!isAuthenticated) {
-      Alert.alert("Uyarı", "Hesap silmek için önce giriş yapmalısınız.", [
-        { text: "İptal", style: "cancel" },
-        { text: "Giriş Yap", onPress: openAuthFlow },
-      ]);
-      return;
-    }
-
-    setIsPreparingDelete(true);
+  const upload = async (open) => {
     try {
-      const preview = await getDeleteAccountPreview();
-      if (!preview?.success) {
-        Alert.alert("Hata", preview?.message || "Silinecek rutin bilgileri alınamadı.");
-        return;
-      }
-
-      setDeletePreview({
-        routineCount: preview?.data?.routineCount || 0,
-        routineTitles: preview?.data?.routineTitles || [],
-      });
-      setIsDeleteModalVisible(true);
-    } finally {
-      setIsPreparingDelete(false);
+      const image = await open(pickOptions());
+      if (!image?.data) return;
+      setPhotoBusy(true);
+      const res = await setAvatar(image.data);
+      toast(res.message || (res.success ? t("Profil fotoğrafın güncellendi.") : t("Fotoğraf kaydedilemedi. Lütfen tekrar dene.")), res.success ? "ok" : "err");
+    } catch (error) {
+      if (error?.code === "E_PICKER_CANCELLED") return;
+      if (error?.code === "E_NO_LIBRARY_PERMISSION" || error?.code === "E_NO_CAMERA_PERMISSION") toast(t("İzin verilmedi. Ayarlar'dan izin verebilirsin."), "err");
+      else toast(t("Fotoğraf okunamadı. JPG, PNG ya da WebP bir resim seç."), "err");
+    } finally { setPhotoBusy(false); }
+  };
+  const drop = async () => {
+    setPhotoBusy(true);
+    const res = await removeAvatar();
+    setPhotoBusy(false);
+    toast(res.message || t("Profil fotoğrafın kaldırıldı."), res.success ? "ok" : "err");
+  };
+  const photoMenu = () => {
+    const items = [[t("Galeriden seç"), () => upload(ImagePicker.openPicker)], [t("Fotoğraf çek"), () => upload(ImagePicker.openCamera)]];
+    if (user.avatar) items.push([t("Fotoğrafı kaldır"), drop, true]);
+    if (Platform.OS === "ios") {
+      ActionSheetIOS.showActionSheetWithOptions({ options: [...items.map((x) => x[0]), t("Vazgeç")], cancelButtonIndex: items.length, destructiveButtonIndex: user.avatar ? items.length - 1 : undefined, title: t("Profil fotoğrafı") },
+        (i) => items[i]?.[1]());
+    } else {
+      Alert.alert(t("Profil fotoğrafı"), undefined, [...items.map(([text, onPress, destructive]) => ({ text, onPress, style: destructive ? "destructive" : "default" })), { text: t("Vazgeç"), style: "cancel" }], { cancelable: true });
     }
   };
 
-  const confirmDeleteAccount = async () => {
-    setIsDeleting(true);
-    try {
-      const result = await deleteAccount();
-      if (!result?.success) {
-        Alert.alert("Hata", result?.message || "Hesap silinemedi.");
-        return;
-      }
-
-      setIsDeleteModalVisible(false);
-      Alert.alert("Başarılı", "Hesabınız silindi.", [
-        {
-          text: "Tamam",
-          onPress: () =>
-            navigation.reset({
-              index: 0,
-              routes: [{ name: "Root" }],
-            }),
-        },
-      ]);
-    } finally {
-      setIsDeleting(false);
-    }
+  const sendVerify = async () => {
+    setSending("verify");
+    const res = await resendVerification();
+    setSending(null);
+    toast(res.message, res.success ? "ok" : "err", 5000);
   };
+  const sendPassword = async () => {
+    setSending("password");
+    const res = await requestPasswordReset({ identifier: user.email });
+    setSending(null);
+    toast(res.success ? t("Şifre belirleme bağlantısını e-postana gönderdik.") : res.message, res.success ? "ok" : "err", 5000);
+  };
+  const remove = async () => {
+    const res = await deleteAccount(confirm.trim());
+    if (!res?.success) { toast(res?.message || t("Hesap silinemedi."), "err"); return; }
+    setDeleting(false);
+    toast(res.message || t("Hesabın silindi."));
+    navigation.goBack();
+  };
+  const matches = confirm.trim().toLowerCase() === String(user.email || "").toLowerCase();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <View style={{ flex: 1, paddingHorizontal: SIZES.baseContainerHorizontalMargin }}>
-        <Header title="Profil" navigation={navigation} />
-
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: SIZES.radiusLg,
-            padding: 16,
-            marginBottom: 14,
-            borderWidth: 1,
-            borderColor: colors.border,
-            ...SHADOWS.small,
-          }}
-        >
-          <Text style={{ color: colors.text, fontSize: SIZES.fontXl, fontWeight: "700" }}>{displayName}</Text>
-          <Text style={{ color: colors.textSecondary, marginTop: 4 }}>
-            {isAuthenticated ? user?.email || user?.phone || "Giriş yapıldı" : "Misafir modu"}
-          </Text>
-        </View>
-
-        <View style={{ marginBottom: 20 }}>
-          {menuItems.map((item) => (
-            <TouchableOpacity
-              key={item.key}
-              activeOpacity={0.85}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                backgroundColor: colors.card,
-                borderRadius: SIZES.radiusMd,
-                borderWidth: 1,
-                borderColor: colors.border,
-                paddingVertical: 14,
-                paddingHorizontal: 14,
-                marginBottom: 8,
-              }}
-            >
-              <Icon name={item.icon} size={18} color={colors.icon} />
-              <View style={{ flex: 1, marginLeft: 10 }}>
-                <Text style={{ color: colors.text, fontWeight: "600" }}>{item.label}</Text>
-                <Text style={{ color: colors.textTertiary, fontSize: SIZES.fontXs, marginTop: 2 }}>
-                  {item.description}
-                </Text>
+    <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+      <PageHead title={t("Profil")} onBack={() => navigation.goBack()} />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 16, paddingBottom: 40 }}>
+        <Card>
+          <View style={{ alignItems: "center", gap: 10 }}>
+            <Pressable onPress={photoMenu} disabled={photoBusy} accessibilityRole="button" accessibilityLabel={user.avatar ? t("Fotoğrafı değiştir") : t("Fotoğraf yükle")}>
+              <Avatar user={user} size={96} />
+              <View style={{ position: "absolute", right: -2, bottom: -2, width: 34, height: 34, borderRadius: 17, alignItems: "center", justifyContent: "center", backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.surface }}>
+                {photoBusy ? <ActivityIndicator size="small" color="#fff" /> : <Icon name="camera" size={16} color="#fff" />}
               </View>
-              <Icon name="chevron-right" size={18} color={colors.icon} />
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <TouchableOpacity
-          onPress={handleDeleteAccount}
-          disabled={isPreparingDelete || isDeleting || isBusy}
-          activeOpacity={0.7}
-          style={{
-            marginTop: "auto",
-            marginBottom: 24,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingVertical: 8,
-            opacity: isPreparingDelete || isDeleting || isBusy ? 0.5 : 1,
-          }}
-        >
-          <Text
-            style={{
-              color: colors.textTertiary,
-              fontSize: SIZES.fontSm,
-              textDecorationLine: "underline",
-            }}
-          >
-            {isPreparingDelete ? "Silinecek veriler kontrol ediliyor..." : (isDeleting ? "Hesap siliniyor..." : "Hesabımı Sil")}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      <Modal
-        visible={isDeleteModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setIsDeleteModalVisible(false)}
-      >
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: colors.modalOverlay,
-            justifyContent: "center",
-            padding: 20,
-          }}
-        >
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderRadius: SIZES.radiusLg,
-              padding: 16,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 10 }}>
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: `${colors.error}20`,
-                }}
-              >
-                <Icon name="alert-triangle" size={18} color={colors.error} />
-              </View>
-              <Text style={{ color: colors.text, fontSize: SIZES.fontLg, fontWeight: "700", marginLeft: 10 }}>
-                Hesabı Silme Onayı
-              </Text>
-            </View>
-
-            <Text style={{ color: colors.textSecondary, lineHeight: 20, marginBottom: 12 }}>
-              Bu işlem geri alınamaz. Hesabınız ve aşağıdaki rutinler kalıcı olarak silinecektir.
-            </Text>
-
-            <View
-              style={{
-                backgroundColor: colors.chipBg,
-                borderRadius: SIZES.radiusMd,
-                paddingVertical: 10,
-                paddingHorizontal: 12,
-                marginBottom: 10,
-              }}
-            >
-              <Text style={{ color: colors.text, fontWeight: "600" }}>
-                Silinecek rutin sayısı: {deletePreview.routineCount}
-              </Text>
-            </View>
-
-            {deletePreview.routineTitles.length > 0 ? (
-              <ScrollView
-                style={{ maxHeight: 140, marginBottom: 12 }}
-                contentContainerStyle={{ paddingRight: 4 }}
-                showsVerticalScrollIndicator={false}
-              >
-                {deletePreview.routineTitles.map((title, index) => (
-                  <Text key={`${title}-${index}`} style={{ color: colors.textSecondary, marginBottom: 6 }}>
-                    - {title}
-                  </Text>
-                ))}
-              </ScrollView>
-            ) : (
-              <Text style={{ color: colors.textTertiary, marginBottom: 12 }}>
-                Kayıtlı rutin bulunmuyor.
-              </Text>
-            )}
-
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                backgroundColor: `${colors.warning}20`,
-                borderRadius: SIZES.radiusMd,
-                padding: 10,
-                marginBottom: 14,
-              }}
-            >
-              <Icon name="info" size={16} color={colors.warning} />
-              <Text style={{ color: colors.textSecondary, marginLeft: 8, flex: 1, fontSize: SIZES.fontSm }}>
-                Onay verdiğinizde hesap ve bağlı veriler geri getirilemez.
-              </Text>
-            </View>
-
-            <View style={{ flexDirection: "row" }}>
-              <TouchableOpacity
-                onPress={() => setIsDeleteModalVisible(false)}
-                style={{
-                  flex: 1,
-                  backgroundColor: colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                  borderRadius: SIZES.radiusMd,
-                  paddingVertical: 12,
-                  alignItems: "center",
-                  marginRight: 8,
-                }}
-                disabled={isDeleting}
-              >
-                <Text style={{ color: colors.text, fontWeight: "600" }}>Vazgeç</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={confirmDeleteAccount}
-                style={{
-                  flex: 1,
-                  backgroundColor: colors.error,
-                  borderRadius: SIZES.radiusMd,
-                  paddingVertical: 12,
-                  alignItems: "center",
-                  marginLeft: 8,
-                  opacity: isDeleting || isBusy ? 0.7 : 1,
-                }}
-                disabled={isDeleting || isBusy}
-              >
-                <Text style={{ color: colors.textInverse, fontWeight: "700" }}>
-                  {isDeleting ? "Siliniyor..." : "Evet, Sil"}
-                </Text>
-              </TouchableOpacity>
+            </Pressable>
+            <View style={{ alignItems: "center", gap: 2 }}>
+              <T w="displaySemibold" s={21} style={{ textAlign: "center" }}>{name}</T>
+              <T s={13.5} c="text2">{user.email}</T>
+              {memberSince ? <View style={{ flexDirection: "row", alignItems: "center", gap: 5, marginTop: 4 }}><Icon name="calendar-heart" size={14} color={colors.text3} /><T s={12.5} c="text3">{t("Üyelik: {date}", { date: memberSince })}</T></View> : null}
             </View>
           </View>
-        </View>
-      </Modal>
+        </Card>
+
+        <Card title={t("E-posta")} icon="email-outline">
+          <View style={{ gap: 8 }}>
+            <T w="medium" s={15}>{user.email}</T>
+            <Pill ok={verified} label={verified ? t("Doğrulandı") : t("E-posta doğrulanmadı")} />
+            {verified ? null : (
+              <>
+                <T s={13} c="text2" style={{ lineHeight: 19 }}>{t("Doğrulama bağlantısı e-postana gönderildi. Bulamazsan gereksiz/spam klasörüne bak ya da yeniden iste.")}</T>
+                <Btn kind="soft" label={sending === "verify" ? t("Gönderiliyor…") : t("Doğrulama e-postası gönder")} disabled={!!sending} onPress={sendVerify} />
+              </>
+            )}
+          </View>
+        </Card>
+
+        {knowsMethods ? (
+          <Card title={t("Giriş yöntemleri")} icon="shield-lock-outline">
+            <Method icon="google" title="Google" state={user.google ? t("Bağlı") : t("Bağlı değil")} ok={!!user.google} />
+            <Method icon="key-outline" title={t("E-posta ve şifre")} state={user.hasPassword ? t("Şifre belirlendi") : t("Şifre yok")} ok={!!user.hasPassword}
+              action={<Small label={sending === "password" ? t("Gönderiliyor…") : t("Şifre belirle")} disabled={!!sending} onPress={sendPassword} />} />
+          </Card>
+        ) : null}
+
+        <Btn kind="soft" label={t("Çıkış yap")} disabled={isBusy} onPress={async () => { await logout(); navigation.goBack(); }} />
+
+        <Card title={t("Tehlikeli bölge")} icon="alert-outline" style={{ borderColor: alpha(colors.danger, 0.35) }}>
+          <View style={{ gap: 10 }}>
+            <T w="medium" s={15}>{t("Hesabı sil")}</T>
+            <T s={13} c="text2" style={{ lineHeight: 19 }}>{t("Hesabın ve tüm verilerin (rutinler, çalışma süreleri, pomodoro, alışkanlıklar, görevler, geri sayımlar) kalıcı olarak silinir. Bu işlem geri alınamaz.")}</T>
+            <Small danger label={t("Hesabı sil")} onPress={() => { setConfirm(""); setDeleting(true); }} />
+          </View>
+        </Card>
+      </ScrollView>
+
+      <Sheet visible={deleting} onClose={() => setDeleting(false)} title={t("Hesabın silinsin mi?")}
+        footer={<><Btn kind="soft" label={t("Vazgeç")} onPress={() => setDeleting(false)} /><Pressable onPress={remove} disabled={!matches || isBusy} accessibilityRole="button"
+          style={({ pressed }) => ({ flex: 1, minHeight: 48, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: colors.danger, opacity: !matches || isBusy ? 0.45 : pressed ? 0.85 : 1 })}>
+          <T w="semibold" s={15} color="#fff">{isBusy ? t("Siliniyor…") : t("Hesabı kalıcı olarak sil")}</T></Pressable></>}>
+        <T s={14} c="text2" style={{ lineHeight: 20 }}>{t("Bu işlem geri alınamaz. Onaylamak için e-posta adresini yaz:")}</T>
+        <T w="semibold" s={15}>{user.email}</T>
+        <Input value={confirm} onChangeText={setConfirm} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder={user.email} accessibilityLabel={t("E-posta adresin")} />
+      </Sheet>
     </SafeAreaView>
   );
 };
 
 export default Profile;
-

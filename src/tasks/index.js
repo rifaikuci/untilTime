@@ -1,13 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, RefreshControl, ScrollView, View } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { Btn, Card, Icon, IconBtn, T, TopBar } from "../../components/ui";
-import { Input, Sheet, alpha } from "../../components/ui/extra";
+import { Input, Segmented, Sheet, alpha } from "../../components/ui/extra";
 import { useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
 import { MONTHS, MONTHS_LONG, WEEKDAYS_LONG, WEEKDAYS_TINY, addDays, dayDiff, isoDay, parseDay } from "../../util/format";
-import { dayTasks, overdueTasks, taskStore, useTasks, weekOf } from "../../util/taskStore";
+import { dayTasks, monthOf, overdueTasks, taskStore, useTasks, weekOf } from "../../util/taskStore";
 import { getLang, t } from "../../util/i18n";
 
 const todayIso = () => isoDay(new Date());
@@ -41,6 +42,53 @@ const Week = ({ days, selected, today, onPick }) => {
           </Pressable>
         );
       })}
+    </View>
+  );
+};
+
+// Aylık takvim: her günde görev durumu (✓ hepsi bitti · 2/3 · geçmişte biten olmayan kırmızı).
+const VIEW_KEY = "@untiltime/tasks_view";
+const MONDAY_FIRST = [1, 2, 3, 4, 5, 6, 0];
+const shiftMonth = (month, delta) => { const [y, m] = month.split("-").map(Number); return isoDay(new Date(y, m - 1 + delta, 1)).slice(0, 7); };
+
+const MonthCal = ({ data, month, selected, today, onPick, onMonth }) => {
+  const { colors } = useTheme();
+  const [y, m] = month.split("-").map(Number);
+  const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  const cells = [...Array(lead).fill(null), ...monthOf(data, month)];
+  while (cells.length % 7) cells.push(null);
+  return (
+    <View style={{ padding: 12, gap: 6, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 2 }}>
+        <IconBtn icon="chevron-left" label={t("Önceki ay")} onPress={() => onMonth(-1)} />
+        <T w="semibold" s={16} style={{ flex: 1, textAlign: "center" }}>{`${t(MONTHS_LONG[m - 1])} ${y}`}</T>
+        <IconBtn icon="chevron-right" label={t("Sonraki ay")} onPress={() => onMonth(1)} />
+      </View>
+      <View style={{ direction: "ltr", gap: 4 }}>
+        <View style={{ flexDirection: "row" }}>{MONDAY_FIRST.map((k) => <T key={k} w="semibold" s={11} c="text3" style={{ flex: 1, textAlign: "center" }}>{t(WEEKDAYS_TINY[k])}</T>)}</View>
+        {Array.from({ length: cells.length / 7 }, (_, row) => (
+          <View key={row} style={{ flexDirection: "row", gap: 4 }}>
+            {cells.slice(row * 7, row * 7 + 7).map((w, col) => {
+              if (!w) return <View key={col} style={{ flex: 1 }} />;
+              const d = parseDay(w.date);
+              const on = w.date === selected;
+              const full = w.total > 0 && w.done === w.total;
+              const late = w.date < today && w.done < w.total;
+              const tone = on ? "#fff" : late ? colors.danger : colors.text2;
+              return (
+                <Pressable key={col} onPress={() => onPick(w.date)} accessibilityRole="button" accessibilityState={{ selected: on }}
+                  accessibilityLabel={`${longDate(d)} ${t(WEEKDAYS_LONG[d.getDay()])}: ${w.total ? t("{done}/{total} görev", { done: w.done, total: w.total }) : t("görev yok")}`}
+                  style={({ pressed }) => ({ flex: 1, height: 50, alignItems: "center", justifyContent: "center", gap: 1, borderRadius: 12, borderWidth: w.date === today && !on ? 1.5 : 0, borderColor: colors.primary, backgroundColor: on ? colors.primary : late ? alpha(colors.danger, 0.08) : pressed ? colors.surface3 : "transparent" })}>
+                  <T w={on || w.date === today ? "semibold" : "medium"} s={14.5} color={on ? "#fff" : w.date === today ? colors.primary : colors.text}>{d.getDate()}</T>
+                  <View style={{ height: 13, justifyContent: "center" }}>
+                    {full ? <Icon name="check-bold" size={11} color={on ? "#fff" : colors.primary} /> : w.total ? <T w="semibold" s={9.5} color={tone}>{`${w.done}/${w.total}`}</T> : null}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        ))}
+      </View>
     </View>
   );
 };
@@ -116,7 +164,14 @@ const Tasks = () => {
   const [editing, setEditing] = useState(null);
   const [lateOpen, setLateOpen] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [view, setView] = useState("week"); // "week" | "month"; cihazda hatırlanır
+  const [shown, setShown] = useState(() => todayIso().slice(0, 7)); // aylık takvimde gösterilen ay
   const input = useRef(null);
+
+  useEffect(() => { AsyncStorage.getItem(VIEW_KEY).then((v) => { if (v === "month") setView("month"); }).catch(() => {}); }, []);
+  const changeView = (v) => { setView(v); AsyncStorage.setItem(VIEW_KEY, v).catch(() => {}); };
+  useEffect(() => { setShown(day.slice(0, 7)); }, [day]);
+  useFocusEffect(useCallback(() => { if (view === "month") taskStore.loadMonth(shown); }, [view, shown, user?.id]));
 
   useFocusEffect(useCallback(() => { taskStore.load(day); }, [day, user?.id]));
   // Gece yarısı geçince ve uygulamaya dönünce "bugün" yenilenir.
@@ -158,7 +213,7 @@ const Tasks = () => {
       <TopBar />
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets
         contentContainerStyle={{ padding: 16, paddingTop: 6, gap: 16, paddingBottom: 32 }}
-        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary} onRefresh={async () => { setRefreshing(true); await taskStore.load(day); setRefreshing(false); }} />}>
+        refreshControl={<RefreshControl refreshing={refreshing} tintColor={colors.primary} onRefresh={async () => { setRefreshing(true); await Promise.all([taskStore.load(day), view === "month" ? taskStore.loadMonth(shown) : null]); setRefreshing(false); }} />}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <View style={{ flex: 1 }}>
             <T w="displaySemibold" s={26} numberOfLines={2}>{Math.abs(diff) <= 1 ? `${label} · ${longDate(parseDay(day))}` : label}</T>
@@ -169,7 +224,10 @@ const Tasks = () => {
           <IconBtn icon="chevron-right" label={t("Sonraki gün")} onPress={() => setDay(addDays(day, 1))} />
         </View>
 
-        <Week days={weekOf(data, day)} selected={day} today={today} onPick={setDay} />
+        <Segmented items={[["week", t("Hafta")], ["month", t("Ay")]]} value={view} onChange={changeView} />
+        {view === "month"
+          ? <MonthCal data={data} month={shown} selected={day} today={today} onPick={setDay} onMonth={(delta) => setShown(shiftMonth(shown, delta))} />
+          : <Week days={weekOf(data, day)} selected={day} today={today} onPick={setDay} />}
 
         <Card title={{ 0: t("Bugünün görevleri"), 1: t("Yarının görevleri"), "-1": t("Dünün görevleri") }[diff] || t("Görevler")} icon="format-list-checks" right={list.length ? <T w="medium" c="text2">{`${done.length}/${list.length}`}</T> : null}>
           {list.length ? <View style={{ height: 6, borderRadius: 6, backgroundColor: colors.ringTrack, overflow: "hidden", marginBottom: 14 }}><View style={{ height: 6, borderRadius: 6, width: `${Math.round((done.length / list.length) * 100)}%`, backgroundColor: colors.primary }} /></View> : null}

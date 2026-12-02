@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
-import { SafeAreaView, StatusBar, View, Animated, Text } from "react-native";
+import { StatusBar, View, Animated, Text } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "../../constants/ThemeContext";
 import { SIZES } from "../../constants/theme";
 

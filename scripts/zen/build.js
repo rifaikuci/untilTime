@@ -13,6 +13,7 @@ const zen = js('zen.js').replace(/ · <kbd>←<\/kbd>[^\n]*?<\/p>/, '</p>');
 if (zen.includes('<kbd>H</kbd>')) console.log('UYARI: klavye ipucu metni değişmiş');
 const sounds = js('tick-sounds.js');
 const fx = js('zen-fx.js');
+const flow = js('cycle-flow.js');
 const page = read(path.join(HERE, 'page.js'));
 const css = read(path.join(WEB, 'assets/css/main.css'));
 
@@ -21,16 +22,11 @@ const body = `
 <section class="focus-card" id="focusCard">
   <div class="zen-scene" id="zenScene" aria-hidden="true"></div>
   <button type="button" class="zen-exit" id="btnZenExit" aria-label="{{Tam ekrandan çık}}"><i class="bi bi-fullscreen-exit"></i></button>
-  <div class="phase-tabs">
-    <span class="phase-tab active" data-phase-tab="WORK"><span class="dot"></span>{{Odak}}</span>
-    <span class="phase-tab" data-phase-tab="SHORT_BREAK"><span class="dot"></span>{{Kısa Mola}}</span>
-    <span class="phase-tab" data-phase-tab="LONG_BREAK"><span class="dot"></span>{{Uzun Mola}}</span>
-  </div>
+  <div class="cycle-flow" id="cycleFlow" role="img"></div>
   <div class="timer-wrap">
     <svg class="timer-ring" viewBox="0 0 220 220" aria-hidden="true"><circle class="track" cx="110" cy="110" r="96"/><circle class="ticks" cx="110" cy="110" r="80"/><circle class="progress" id="ringProgress" cx="110" cy="110" r="96"/></svg>
     <div class="timer-center"><span class="timer-label" id="timerLabel"></span><span class="timer-time" id="timerTime" role="timer">25:00</span><span class="timer-sub" id="timerSub"></span></div>
   </div>
-  <div class="cycle-dots" id="cycleDots"></div>
   <div class="controls">
     <button type="button" class="ctrl-side" id="btnLeft"></button>
     <button type="button" class="ctrl-main" id="btnMain"></button>
@@ -48,7 +44,7 @@ const body = `
 </section>`;
 
 // Yalnızca kullanılan simgelerin CSS'i; yazı tipi gömülür (çevrimdışı da çalışır).
-const used = new Set((zen + sounds + page + body).match(/bi-[a-z0-9-]+/g));
+const used = new Set((zen + sounds + flow + page + body).match(/bi-[a-z0-9-]+/g));
 const biCss = read(path.join(HERE, 'bootstrap-icons.css'));
 const icons = [...biCss.matchAll(/\.(bi-[a-z0-9-]+)::before \{ content: "([^"]+)"; \}/g)].filter((m) => used.has(m[1])).map((m) => `.${m[1]}::before{content:"${m[2]}"}`).join('');
 const b64 = (p) => fs.readFileSync(p).toString('base64');
@@ -61,7 +57,7 @@ const extra = `${faces}.bi,i.bi{font-style:normal}.bi::before{font-family:bi;fon
 html,body{height:100%;background:#050712;overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
 body.zen .focus-card{padding-top:max(20px,env(safe-area-inset-top))}
 body:not(.mode-cd) :is(.cdz-body,.cdz-nav){display:none}
-body.mode-cd .focus-card>:is(.phase-tabs,.timer-wrap,.cycle-dots,.controls,.ctrl-caption,.quick-toggles){display:none}
+body.mode-cd .focus-card>:is(.cycle-flow,.timer-wrap,.controls,.ctrl-caption,.quick-toggles){display:none}
 .cdz-nav[hidden]{display:none!important}
 .zen-upload .name{display:none}
 .zen-bar-main{line-height:1.4}.pill-toggle{line-height:1.3}
@@ -69,7 +65,7 @@ body.mode-cd .focus-card>:is(.phase-tabs,.timer-wrap,.cycle-dots,.controls,.ctrl
 
 // Yalnızca bu sayfada geçen metinlerin çevirisi.
 const texts = new Set();
-for (const src of [zen, sounds, page]) {
+for (const src of [zen, sounds, flow, page]) {
   for (const m of src.matchAll(/\b(?:t|tr)\('((?:[^'\\]|\\.)*)'/g)) texts.add(m[1].replace(/\\'/g, "'"));
 }
 for (const m of body.matchAll(/\{\{([^}]+)\}\}/g)) texts.add(m[1]);
@@ -96,7 +92,7 @@ window.UT={
 const safe = (s) => s.replace(/<\/script/gi, '<\\/script');
 // __BOOT__ uygulamada dil ve kayıtlı seçimlerle doldurulur.
 const html = `<!DOCTYPE html><html data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><style>${css}\n${extra}</style></head><body data-phase="WORK">${body}
-<script>__BOOT__;var DICTS=${safe(JSON.stringify(dicts))};${safe(shim)}</script><script>${safe(fx)}</script><script>${safe(sounds)}</script><script>${safe(zen)}</script><script>${safe(page)}</script></body></html>`;
+<script>__BOOT__;var DICTS=${safe(JSON.stringify(dicts))};${safe(shim)}</script><script>${safe(fx)}</script><script>${safe(sounds)}</script><script>${safe(zen)}</script><script>${safe(flow)}</script><script>${safe(page)}</script></body></html>`;
 
 const soundList = [...sounds.matchAll(/^ {8}(\w+): \{\s*\n\s*name: t\('([^']+)'\)/gm)].map((m) => [m[1], m[2]]);
 fs.writeFileSync(path.join(ROOT, 'src/zen/zenHtml.js'), `// OTOMATİK ÜRETİLDİ: node scripts/zen/build.js — elle düzenlemeyin.\nexport const TICK_SOUNDS = ${JSON.stringify(soundList)};\nexport default ${JSON.stringify(html)};\n`);

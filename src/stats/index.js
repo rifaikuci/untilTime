@@ -18,6 +18,7 @@ import { getOwner } from "../../util/session";
 import { VIEWS, compute } from "../../util/stats";
 import { useToday } from "../../util/useToday";
 import { t } from "../../util/i18n";
+import { goTo } from "../../util/navTabs";
 import { EmojiBox, colorOf } from "../routines/shared";
 
 const RANGES = [["7", "7 gün"], ["30", "30 gün"], ["90", "3 ay"], ["365", "12 ay"]];
@@ -94,7 +95,7 @@ const Stats = ({ navigation }) => {
         </View>
         {error && history ? <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}><Icon name="wifi-off" size={17} color={colors.text3} /><T s={13} c="text2" style={{ flex: 1 }}>{error}</T></View> : null}
         {!history ? (error ? <Empty art="📡" title={t("İstatistikler yüklenemedi.")} text={error}><Btn kind="soft" label={t("Tekrar dene")} onPress={load} /></Empty> : <View style={{ gap: 14 }}>{[90, 260, 200].map((h) => <View key={h} style={{ height: h, borderRadius: 24, backgroundColor: colors.surface2 }} />)}</View>)
-          : none ? <Empty art="📊" title={t("Henüz istatistik yok")} text={t("Bir rutin oluşturup kronometreyi başlattığında burada görünecek.")}><Btn label={t("Rutinlere git")} onPress={() => navigation.navigate("Root", { screen: "Routines" })} /></Empty> : (
+          : none ? <Empty art="📊" title={t("Henüz istatistik yok")} text={t("Bir rutin oluşturup kronometreyi başlattığında burada görünecek.")}><Btn label={t("Rutinlere git")} onPress={() => goTo(navigation, "Routines")} /></Empty> : (
             <>
               <Segmented value={range} onChange={setRange} items={RANGES.map(([k, l]) => [k, t(l)])} />
               <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10 }}>

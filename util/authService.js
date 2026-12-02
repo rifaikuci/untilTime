@@ -1,53 +1,9 @@
 import createWebClient from "../webClient";
-import {
-  isEmailLike,
-  isStrongPassword,
-  isValidEmail,
-  isValidTRPhone,
-} from "./validation";
+import { t } from "./i18n";
 
+// Alan kontrolleri ekranda (src/auth) yapılır; burada yalnızca API çağrısı ve hata metni toparlanır.
+// API'nin "code" alanı (notRegistered, googleOnly, alreadyRegistered...) korunur: ekran buna göre yönlendirir.
 const delay = (ms = 250) => new Promise((resolve) => setTimeout(resolve, ms));
-
-const validateRegistrationPayload = ({
-  firstName,
-  lastName,
-  email,
-  phone,
-  password,
-  confirmPassword,
-  acceptedKvkk,
-  acceptedPrivacy,
-}) => {
-  if (!firstName?.trim() || !lastName?.trim()) {
-    return "Ad ve soyad zorunludur.";
-  }
-
-  if (!isValidEmail(email)) {
-    return "Geçerli bir e-posta adresi giriniz.";
-  }
-
-  if (!isValidTRPhone(phone)) {
-    return "Telefon formatı 0XXXXXXXXXX olmalıdır.";
-  }
-
-  if (!isStrongPassword(password)) {
-    return "Şifre en az 8 karakter, bir büyük, bir küçük, bir sayı ve bir özel karakter içermelidir.";
-  }
-
-  if (confirmPassword !== undefined && password !== confirmPassword) {
-    return "Şifre tekrarı şifre ile aynı olmalıdır.";
-  }
-
-  if (!acceptedKvkk) {
-    return "KVKK metni kabul edilmelidir.";
-  }
-
-  if (!acceptedPrivacy) {
-    return "Gizlilik sözleşmesi kabul edilmelidir.";
-  }
-
-  return "";
-};
 
 const callBackend = async (method, payload) => {
   const webClient = await createWebClient();
@@ -55,143 +11,56 @@ const callBackend = async (method, payload) => {
   return response?.data || {};
 };
 
-const extractBackendErrorMessage = (error, fallback = "Backend bağlantısı başarısız. Sunucu adresini kontrol edin.") => {
+const extractBackendErrorMessage = (error, fallback = t("İnternet bağlantınızı kontrol edin.")) => {
   const responseData = error?.response?.data;
-  if (typeof responseData === "string" && responseData.trim()) return responseData;
+  if (typeof responseData === "string" && responseData.trim() && !responseData.trim().startsWith("<")) return responseData;
   if (responseData?.message) return responseData.message;
   if (responseData?.error) return responseData.error;
   return fallback;
 };
 
-const getRoutineListFromResponse = (data) => {
-  if (Array.isArray(data)) return data;
-  if (Array.isArray(data?.data)) return data.data;
-  return [];
+const request = async (method, payload, failText) => {
+  try {
+    const data = await callBackend(method, payload);
+    if (data?.success) return data;
+    return { ...data, success: false, message: data?.message || data?.error || failText };
+  } catch (error) {
+    console.error(`${method} failed:`, error?.response?.status, error?.response?.data || error?.message);
+    const body = error?.response?.data;
+    return { ...(body && typeof body === "object" ? body : {}), success: false, message: extractBackendErrorMessage(error) };
+  }
 };
 
 export const registerUser = async (payload) => {
   await delay();
-
-  const message = validateRegistrationPayload(payload);
-  if (message) return { success: false, message };
-
-  try {
-    const data = await callBackend("authRegister", payload);
-    if (data?.success) return data;
-    return { success: false, message: data?.message || data?.error || "Kayıt başarısız." };
-  } catch (error) {
-    console.error("authRegister failed:", error?.response?.status, error?.response?.data || error?.message);
-    return { success: false, message: extractBackendErrorMessage(error) };
-  }
+  return request("authRegister", payload, t("Kayıt başarısız."));
 };
 
 export const loginUser = async (payload) => {
   await delay();
-
-  const identifier = payload.identifier?.trim() || "";
-  if (!identifier) return { success: false, message: "E-posta veya telefon zorunlu." };
-
-  if (isEmailLike(identifier) && !isValidEmail(identifier)) {
-    return { success: false, message: "E-posta formatı geçersiz." };
-  }
-
-  if (!isEmailLike(identifier) && !isValidTRPhone(identifier)) {
-    return { success: false, message: "Telefon formatı 0XXXXXXXXXX olmalıdır." };
-  }
-
-  if (!payload.password) return { success: false, message: "Şifre zorunlu." };
-
-  try {
-    const data = await callBackend("authLogin", payload);
-    if (data?.success) return data;
-    return { success: false, message: data?.message || data?.error || "Giriş başarısız." };
-  } catch (error) {
-    console.error("authLogin failed:", error?.response?.status, error?.response?.data || error?.message);
-    return { success: false, message: extractBackendErrorMessage(error) };
-  }
+  return request("authLogin", payload, t("Giriş başarısız."));
 };
 
-export const loginWithGoogleIdToken = async (idToken) => {
+// mode: "login" → hesap yoksa açılmaz (code: notRegistered); "register" → yoksa açılır.
+export const loginWithGoogleIdToken = async (idToken, mode) => {
   await delay();
-
-  if (!idToken) return { success: false, message: "Google idToken zorunlu." };
-
-  try {
-    const data = await callBackend("authGoogleLogin", { idToken });
-    if (data?.success) return data;
-    return { success: false, message: data?.message || data?.error || "Google ile giriş başarısız." };
-  } catch (error) {
-    console.error("authGoogleLogin failed:", error?.response?.status, error?.response?.data || error?.message);
-    return { success: false, message: extractBackendErrorMessage(error) };
-  }
+  return request("authGoogleLogin", { idToken, mode }, t("Google ile giriş başarısız."));
 };
 
 export const forgotPassword = async (payload) => {
   await delay();
-
-  try {
-    const data = await callBackend("authForgotPassword", payload);
-    if (data?.success) return data;
-    return { success: false, message: data?.message || data?.error || "İşlem başarısız." };
-  } catch (error) {
-    console.error("authForgotPassword failed:", error?.response?.status, error?.response?.data || error?.message);
-    return { success: false, message: extractBackendErrorMessage(error) };
-  }
+  return request("authForgotPassword", payload, t("İşlem başarısız."));
 };
 
-export const deleteAccount = async (payload = {}) => {
-  await delay();
+// Hesap silme: onay için hesabın e-postası yeniden yazılır (sunucu karşılaştırır).
+export const deleteAccount = (confirmEmail) => request("authDeleteAccount", { confirmEmail }, t("Hesap silinemedi."));
 
-  try {
-    const data = await callBackend("authDeleteAccount", payload);
-    if (data?.success) return data;
-    return { success: false, message: data?.message || data?.error || "Hesap silinemedi." };
-  } catch (error) {
-    console.error("authDeleteAccount failed:", error?.response?.status, error?.response?.data || error?.message);
-    return { success: false, message: extractBackendErrorMessage(error, "Hesap silme isteği gönderilemedi.") };
-  }
-};
+// Profil: güncel hesap bilgisi, profil fotoğrafı ve doğrulama e-postası.
+export const fetchMe = () => request("authMe", {}, t("Bir hata oluştu, lütfen tekrar deneyin."));
+export const setAvatar = (image) => request("authSetAvatar", { image }, t("Fotoğraf kaydedilemedi. Lütfen tekrar dene."));
+export const removeAvatar = () => request("authRemoveAvatar", {}, t("Bir hata oluştu, lütfen tekrar deneyin."));
+export const resendVerification = () => request("authResendVerification", {}, t("E-posta şu an gönderilemedi. Lütfen biraz sonra tekrar dene."));
 
 export const logoutUser = async () => {
   try { await callBackend("authLogout", {}); } catch (error) { /* bağlantı yoksa yalnızca bu cihazda kapanır */ }
-};
-
-export const getAccountDeletionPreview = async () => {
-  await delay();
-
-  try {
-    const deviceData = await callBackend("deviceControl", {});
-    const deviceId = deviceData?.id || null;
-
-    if (!deviceId) {
-      return {
-        success: true,
-        data: {
-          deviceId: null,
-          routineCount: 0,
-          routineTitles: [],
-          routines: [],
-        },
-      };
-    }
-
-    const routinesData = await callBackend("getRoutines", { deviceId });
-    const routines = getRoutineListFromResponse(routinesData);
-    const routineTitles = routines
-      .map((routine) => routine?.title?.trim())
-      .filter(Boolean);
-
-    return {
-      success: true,
-      data: {
-        deviceId,
-        routineCount: routines.length,
-        routineTitles,
-        routines,
-      },
-    };
-  } catch (error) {
-    console.error("getAccountDeletionPreview failed:", error?.response?.status, error?.response?.data || error?.message);
-    return { success: false, message: extractBackendErrorMessage(error, "Silinecek rutin bilgileri alınamadı.") };
-  }
 };

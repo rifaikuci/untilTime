@@ -38,16 +38,21 @@ const find = (id) => snap.tasks.find((x) => x.id === id);
 const bySort = (a, b) => a.sort - b.sort || (Number(a.id) || Infinity) - (Number(b.id) || Infinity) || 0;
 export const dayTasks = (tasks, date) => tasks.filter((x) => x.date === date).sort((a, b) => a.done - b.done || bySort(a, b));
 export const overdueTasks = (tasks, date) => tasks.filter((x) => !x.done && x.date < date).sort((a, b) => b.date.localeCompare(a.date) || bySort(a, b));
-// Haftanın günleri: açılmış günler yerel listeden, diğerleri sunucunun sayımından.
-export const weekOf = ({ tasks, loaded, weeks }, date) => {
+// Bir günün sayısı: açılmış günler yerel listeden, diğerleri sunucunun sayımından (weeks: gün → sayım).
+const countOf = ({ tasks, loaded, weeks }, iso) => {
+  if (!loaded[iso] && weeks[iso]) return { date: iso, ...weeks[iso] };
+  const own = tasks.filter((x) => x.date === iso);
+  return { date: iso, total: own.length, done: own.filter((x) => x.done).length };
+};
+export const weekOf = (data, date) => {
   const [y, m, d] = date.split("-").map(Number);
   const monday = addDays(date, -((new Date(y, m - 1, d).getDay() + 6) % 7));
-  return Array.from({ length: 7 }, (_, i) => {
-    const iso = addDays(monday, i);
-    if (!loaded[iso] && weeks[iso]) return { date: iso, ...weeks[iso] };
-    const own = tasks.filter((x) => x.date === iso);
-    return { date: iso, total: own.length, done: own.filter((x) => x.done).length };
-  });
+  return Array.from({ length: 7 }, (_, i) => countOf(data, addDays(monday, i)));
+};
+// month: "YYYY-MM" → ayın her günü için sayım.
+export const monthOf = (data, month) => {
+  const [y, m] = month.split("-").map(Number);
+  return Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => countOf(data, `${month}-${String(i + 1).padStart(2, "0")}`));
 };
 
 let seq = 0;
@@ -124,6 +129,20 @@ const update = async (id, changes, payload) => {
 const clean = (title) => String(title).trim().replace(/\s+/g, " ").slice(0, 200);
 
 export const taskStore = {
+  // Aylık takvimin gün sayıları (getTaskMonth). Sunucu bilmiyorsa ya da çevrimdışıysa yalnızca bilinen görevler sayılır.
+  loadMonth: async (month) => {
+    await initSession();
+    const forOwner = getOwner();
+    try {
+      const res = await post("getTaskMonth", { month });
+      if (forOwner !== getOwner() || !res?.success || !Array.isArray(res.data)) return;
+      const weeks = { ...snap.weeks };
+      const [y, m] = month.split("-").map(Number);
+      for (let d = 1; d <= new Date(y, m, 0).getDate(); d += 1) weeks[`${month}-${String(d).padStart(2, "0")}`] = { total: 0, done: 0 };
+      res.data.forEach((w) => { weeks[w.date] = { total: Number(w.total) || 0, done: Number(w.done) || 0 }; });
+      emit({ weeks });
+    } catch (error) { /* çevrimdışı: bilinen görevlerle yetinilir */ }
+  },
   load,
   find,
   // Eklenemezse false döner: yazı kutuda kalsın.

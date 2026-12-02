@@ -14,7 +14,7 @@ class MainApplication : Application(), ReactApplication {
   override val reactNativeHost: ReactNativeHost =
     object : DefaultReactNativeHost(this) {
 
-      override fun getPackages() = PackageList(this).packages
+      override fun getPackages() = PackageList(this).packages.apply { add(TickPlayerPackage()) }
 
       override fun getUseDeveloperSupport(): Boolean = BuildConfig.DEBUG
 

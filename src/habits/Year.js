@@ -20,6 +20,7 @@ const HabitYear = ({ navigation, route }) => {
   const [year, setYear] = useState(route.params?.year || thisYear);
   const scroll = useRef(null);
   const jumped = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const h = habits ? habitStore.find(route.params?.id) : null;
   if (!h) return <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg, padding: 16 }}><IconBtn icon="arrow-left" label={t("Geri")} onPress={() => navigation.goBack()} /></SafeAreaView>;
 
@@ -44,7 +45,7 @@ const HabitYear = ({ navigation, route }) => {
           <T w="medium" s={13} c="text2">{t("{pct} tamamlama", { pct: `%${s.pct}` })}</T>
         </View>
       </View>
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <ScrollView ref={scroll} scrollEnabled={!dragging} contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         {MONTHS_LONG.map((name, m) => {
           const future = year === thisYear && m > thisMonth;
           const isNow = year === thisYear && m === thisMonth;
@@ -52,7 +53,7 @@ const HabitYear = ({ navigation, route }) => {
             <View key={name} onLayout={(e) => { if (isNow && !jumped.current) { jumped.current = true; scroll.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: false }); } }}
               style={{ padding: 14, gap: 8, borderRadius: 20, backgroundColor: colors.surface, borderWidth: 1, borderColor: isNow ? alpha(h.color, 0.55) : colors.border, opacity: future ? 0.55 : 1 }}>
               <View style={{ flexDirection: "row", alignItems: "baseline" }}><T w="semibold" s={15} style={{ flex: 1 }}>{t(name)}</T>{future ? null : <T s={12.5} c="text2">{t("{n} gün", { n: monthDone(h, year, m) })}</T>}</View>
-              <MonthGrid h={h} year={year} month={m} now={today} size={30} />
+              <MonthGrid h={h} year={year} month={m} now={today} size={30} onDrag={setDragging} />
             </View>
           );
         })}

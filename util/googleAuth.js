@@ -1,4 +1,5 @@
 import { GoogleSignin, isSuccessResponse, isErrorWithCode, statusCodes } from "@react-native-google-signin/google-signin";
+import { t } from "./i18n";
 
 const WEB_CLIENT_ID = "1026255945700-o5q09i3viqk8865ct6bcc5a159d6d990.apps.googleusercontent.com";
 const IOS_CLIENT_ID = "1026255945700-fdjt6jj0u8r33bu4hka6ulti8ldg3sea.apps.googleusercontent.com";
@@ -27,8 +28,10 @@ export const getGoogleIdToken = async () => {
     }
 
     const idToken = response.data?.idToken;
+    // Token alındıktan sonra Google oturumu kapatılır: bir sonraki denemede hesap seçimi yeniden sorulur.
+    GoogleSignin.signOut().catch(() => {});
     if (!idToken) {
-      return { cancelled: false, error: "Google idToken alınamadı." };
+      return { cancelled: false, error: t("Google ile giriş başarısız.") };
     }
 
     return { cancelled: false, idToken };
@@ -36,6 +39,7 @@ export const getGoogleIdToken = async () => {
     if (isErrorWithCode(error) && error.code === statusCodes.SIGN_IN_CANCELLED) {
       return { cancelled: true };
     }
-    return { cancelled: false, error: error?.message || "Google ile giriş başarısız." };
+    if (isErrorWithCode(error) && error.code === statusCodes.IN_PROGRESS) return { cancelled: true };
+    return { cancelled: false, error: t("Google ile giriş başarısız.") };
   }
 };

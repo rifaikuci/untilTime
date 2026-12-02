@@ -42,12 +42,9 @@
             : paused ? t('Duraklatıldı · Tur {n}', { n: s.cycleIndex })
             : t('{phase} · Tur {n}', { phase: NAMES[phase], n: s.cycleIndex });
         $('timerSub').textContent = app.sub || '';
-        document.querySelectorAll('[data-phase-tab]').forEach((x) => x.classList.toggle('active', x.dataset.phaseTab === phase));
 
-        const per = Number((s?.settings || app.settings).sessionsBeforeLongBreak) || 4;
-        const pos = s ? (s.cycleIndex - 1) % per : -1;
-        const done = !s ? 0 : phase === 'WORK' ? pos : pos + 1;
-        $('cycleDots').innerHTML = Array.from({ length: per }, (_, i) => `<span class="cycle-dot ${i < done ? 'done' : phase === 'WORK' && i === pos ? 'current' : ''}"></span>`).join('');
+        // Tur akışı: web'deki assets/js/cycle-flow.js çizer.
+        window.UT.cycleFlow($('cycleFlow'), (s?.settings || app.settings).sessionsBeforeLongBreak, s);
 
         const label = !s || waiting ? t('Başlat') : paused ? t('Devam et') : t('Duraklat');
         $('btnMain').innerHTML = app.busy ? '<span class="spinner"></span>' : `<i class="bi ${ticking() ? 'bi-pause-fill' : 'bi-play-fill'}"></i>`;
@@ -62,42 +59,9 @@
         renderClock();
     }
 
-    // ── Tik-tak ── (web pomodoro.js ile aynı planlama)
-    let ctx = null;
-    let planned = 0;
-    let sources = [];
-    function audio() {
-        try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state !== 'running') ctx.resume(); } catch (e) { /* desteklenmiyor */ }
-        return ctx;
-    }
-    function tickAt(when, high, key = app.prefs.tickSound, volume = app.prefs.tickVolume) {
-        if (ctx && sounds.has(key)) sources.push(sounds.play(ctx, key, when, high, volume));
-    }
-    function cancelTicks() {
-        if (ctx) sources.forEach((x) => { if (x.end > ctx.currentTime) x.stop(); });
-        sources = []; planned = 0;
-    }
-    function schedule() {
-        if (!app) return;
-        const want = app.prefs.tick && ticking() && st().phase === 'WORK';
-        if (want) audio();
-        if (!want || !ctx || ctx.state !== 'running') { if (planned) cancelTicks(); return; }
-        const now = Date.now();
-        const from = Math.max(now, planned);
-        const end = st().endsAt;
-        let at = end - Math.floor((end - from) / 1000) * 1000;
-        if (at <= from) at += 1000;
-        for (; at < now + 1100 && at < end; at += 1000) {
-            tickAt(ctx.currentTime + (at - now) / 1000, Math.round((end - at) / 1000) % 2 === 0);
-            planned = at;
-        }
-        sources = sources.filter((x) => x.end > ctx.currentTime);
-    }
-    function preview(key, volume) {
-        if (!audio()) return;
-        const go = () => { cancelTicks(); tickAt(ctx.currentTime + 0.06, true, key, volume); tickAt(ctx.currentTime + 1.06, false, key, volume); };
-        ctx.state === 'running' ? go() : ctx.resume().then(go).catch(() => {});
-    }
+    // ── Tik-tak ── Mobilde ses bu sayfada çalınmaz: uygulamanın kendi ses sistemi çalar (src/zen/TickHost.js, native TickPlayer).
+    // iOS'ta web sayfalarında ses (Web Audio ve <audio>) kapalı olabiliyor. Sayfa yalnızca önizleme isteğini uygulamaya iletir.
+    function preview(key, volume) { post('preview', { sound: key, volume }); }
 
     function renderSound() {
         const p = app.prefs;
@@ -119,8 +83,8 @@
     $('tickVolume').addEventListener('change', (e) => { const v = Number(e.target.value); post('pref', { key: 'tickVolume', value: v }); preview(app.prefs.tickSound, v); });
     document.addEventListener('click', () => { $('soundPop').hidden = true; });
 
-    $('btnTick').addEventListener('click', () => { audio(); post('pref', { key: 'tick', value: !app.prefs.tick }); });
-    $('btnMain').addEventListener('click', () => { audio(); post('main'); });
+    $('btnTick').addEventListener('click', () => post('pref', { key: 'tick', value: !app.prefs.tick }));
+    $('btnMain').addEventListener('click', () => post('main'));
     $('btnSkip').addEventListener('click', () => post('skip'));
     $('btnLeft').addEventListener('click', () => post(st() ? 'stop' : 'settings'));
 
@@ -165,14 +129,14 @@
     let silent = false;
     document.addEventListener('ut:zen', (e) => { if (!e.detail.open && !silent) post('close'); });
 
-    setInterval(() => { renderClock(); schedule(); tickCountdown(); }, 250);
+    setInterval(() => { renderClock(); tickCountdown(); }, 250);
 
     window.UTApp = {
-        update(next) { app = next; render(); if (!ticking()) cancelTicks(); schedule(); },
+        update(next) { app = next; render(); },
         setOpen(open) { silent = true; open ? window.UT.zen.open() : window.UT.zen.close(); silent = false; },
         setCountdown,
-        preview,
-        diag() { post('diag', { audio: ctx?.state || 'none', scene: document.querySelector('.zen-scene')?.className, kids: document.querySelector('.zen-scene')?.childElementCount, fx: document.querySelectorAll('.zs-fx').length, photo: !!document.querySelector('.zs-photo.in, .zs-video.in') }); },
+        // preview: önizleme artık uygulamada çalınır (TickHost); sayfaya istek gelmez.
+        diag() { post('diag', { scene: document.querySelector('.zen-scene')?.className, kids: document.querySelector('.zen-scene')?.childElementCount, fx: document.querySelectorAll('.zs-fx').length, photo: !!document.querySelector('.zs-photo.in, .zs-video.in') }); },
     };
     post('ready');
 })();

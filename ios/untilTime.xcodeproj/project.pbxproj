@@ -17,6 +17,9 @@
 		6EDA2B3BB27842BA94F9B62B /* Foundation.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F10718AB0CB547FF9F5614BD /* Foundation.ttf */; };
 		75975C110787F3AC33FC25A5 /* LiveActivityModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 88B1D1687131E63C46605CE3 /* LiveActivityModule.m */; };
 		761780ED2CA45674006654EE /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 761780EC2CA45674006654EE /* AppDelegate.swift */; };
+		7A11C0DE0000000000000004 /* TickPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A11C0DE0000000000000001 /* TickPlayer.swift */; };
+		7A11C0DE0000000000000005 /* TickPlayer.m in Sources */ = {isa = PBXBuildFile; fileRef = 7A11C0DE0000000000000002 /* TickPlayer.m */; };
+		7A11C0DE0000000000000006 /* TickSounds in Resources */ = {isa = PBXBuildFile; fileRef = 7A11C0DE0000000000000003 /* TickSounds */; };
 		7A7156AE865D4CCFB5345302 /* EvilIcons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 66169A2C7B134858B0321E93 /* EvilIcons.ttf */; };
 		7E6FBC7DCCD7483BB2D10E55 /* Octicons.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2D018F47F4E54BACBE465FB4 /* Octicons.ttf */; };
 		8183283A2F064E22A394592D /* Outfit-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9A8AFABB1D4345B588999D6F /* Outfit-Regular.ttf */; };
@@ -95,6 +98,9 @@
 		66169A2C7B134858B0321E93 /* EvilIcons.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = EvilIcons.ttf; path = ../assets/fonts/EvilIcons.ttf; sourceTree = "<group>"; };
 		66CA7DA91AB84434B303A47A /* PlusJakartaSans-SemiBold.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "PlusJakartaSans-SemiBold.ttf"; path = "../assets/fonts/PlusJakartaSans-SemiBold.ttf"; sourceTree = "<group>"; };
 		761780EC2CA45674006654EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = untilTime/AppDelegate.swift; sourceTree = "<group>"; };
+		7A11C0DE0000000000000001 /* TickPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = TickPlayer.swift; path = untilTime/TickPlayer.swift; sourceTree = "<group>"; };
+		7A11C0DE0000000000000002 /* TickPlayer.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = TickPlayer.m; path = untilTime/TickPlayer.m; sourceTree = "<group>"; };
+		7A11C0DE0000000000000003 /* TickSounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = TickSounds; path = untilTime/TickSounds; sourceTree = "<group>"; };
 		7A700E82BD0B4DB4BBAAFA21 /* FontAwesome5_Regular.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 9; includeInIndex = 0; lastKnownFileType = unknown; name = FontAwesome5_Regular.ttf; path = ../assets/fonts/FontAwesome5_Regular.ttf; sourceTree = "<group>"; };
 		80ACD941B7FD4C399978E312 /* PlusJakartaSans-Light.ttf */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = undefined; includeInIndex = 0; lastKnownFileType = unknown; name = "PlusJakartaSans-Light.ttf"; path = "../assets/fonts/PlusJakartaSans-Light.ttf"; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = untilTime/LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -219,6 +225,9 @@
 				13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */,
 				C2722073FE429D1172621BE1 /* LiveActivityModule.swift */,
 				88B1D1687131E63C46605CE3 /* LiveActivityModule.m */,
+				7A11C0DE0000000000000001 /* TickPlayer.swift */,
+				7A11C0DE0000000000000002 /* TickPlayer.m */,
+				7A11C0DE0000000000000003 /* TickSounds */,
 				B1FE38B01EAAE4895B85C708 /* StopTimerIntent.swift */,
 				B8D3066F3F6782780D1E5CEA /* RoutineStopService.swift */,
 				9A459B5EC78904229C198DE2 /* PomodoroStopIntent.swift */,
@@ -378,6 +387,7 @@
 			files = (
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
+				7A11C0DE0000000000000006 /* TickSounds in Resources */,
 				AAE9AB39B11540809C817F77 /* AntDesign.ttf in Resources */,
 				542F239626F44D579F093536 /* Entypo.ttf in Resources */,
 				7A7156AE865D4CCFB5345302 /* EvilIcons.ttf in Resources */,
@@ -501,6 +511,8 @@
 				761780ED2CA45674006654EE /* AppDelegate.swift in Sources */,
 				DDE0695DFFA8884C80B2FA02 /* LiveActivityModule.swift in Sources */,
 				75975C110787F3AC33FC25A5 /* LiveActivityModule.m in Sources */,
+				7A11C0DE0000000000000004 /* TickPlayer.swift in Sources */,
+				7A11C0DE0000000000000005 /* TickPlayer.m in Sources */,
 				FCCEF5924F52DBFE3865F7E1 /* StopTimerIntent.swift in Sources */,
 				C4B8F376E2ADF336AAF5059F /* RoutineStopService.swift in Sources */,
 				B2FADF63F0C17D2CDA095A6F /* PomodoroStopIntent.swift in Sources */,

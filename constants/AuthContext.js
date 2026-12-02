@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { DeviceEventEmitter } from "react-native";
+import { AppState, DeviceEventEmitter } from "react-native";
 import {
   forgotPassword,
   logoutUser,
@@ -7,9 +7,13 @@ import {
   loginWithGoogleIdToken,
   registerUser,
   deleteAccount as deleteAccountRequest,
-  getAccountDeletionPreview,
+  fetchMe,
+  removeAvatar as removeAvatarRequest,
+  resendVerification as resendVerificationRequest,
+  setAvatar as setAvatarRequest,
 } from "../util/authService";
 import { getGoogleIdToken } from "../util/googleAuth";
+import { t } from "../util/i18n";
 import { SESSION_EXPIRED_EVENT, getSession, initSession, setSession as storeSession } from "../util/session";
 import { pomodoroStore } from "../util/pomodoroStore";
 
@@ -65,7 +69,7 @@ export const AuthProvider = ({ children }) => {
     }
   }, [persistSession]);
 
-  const loginWithGoogle = useCallback(async () => {
+  const loginWithGoogle = useCallback(async (mode) => {
     setIsBusy(true);
     try {
       const googleResult = await getGoogleIdToken();
@@ -76,7 +80,7 @@ export const AuthProvider = ({ children }) => {
         return { success: false, message: googleResult.error };
       }
 
-      const result = await loginWithGoogleIdToken(googleResult.idToken);
+      const result = await loginWithGoogleIdToken(googleResult.idToken, mode);
       if (result?.success && result?.data?.user && result?.data?.token) {
         await persistSession(result.data);
       }
@@ -102,37 +106,62 @@ export const AuthProvider = ({ children }) => {
     await persistSession(null);
   }, [persistSession]);
 
-  const deleteAccount = useCallback(async () => {
-    if (!session?.user) {
-      return { success: false, message: "Aktif oturum bulunamadi." };
-    }
-
+  // Hesap silme: e-posta onayı ekranda yazdırılır, sunucu da karşılaştırır.
+  const deleteAccount = useCallback(async (confirmEmail) => {
+    if (!session?.user) return { success: false, message: t("Hesabı silmek için giriş yapmalısın.") };
     setIsBusy(true);
     try {
-      const result = await deleteAccountRequest({ confirmEmail: session.user.email });
-
+      const result = await deleteAccountRequest(confirmEmail);
       if (result?.success) {
+        await pomodoroStore.stop();
         await persistSession(null);
       }
-
       return result;
     } finally {
       setIsBusy(false);
     }
   }, [persistSession, session]);
 
-  const getDeleteAccountPreview = useCallback(async () => {
-    if (!session?.user) {
-      return { success: false, message: "Aktif oturum bulunamadi." };
-    }
+  // Oturumdaki kullanıcı bilgisini değiştirir (hesap sahibi aynı kalır).
+  const patchUser = useCallback(async (changes) => {
+    const current = getSession();
+    if (!current?.user) return;
+    await storeSession({ ...current, user: { ...current.user, ...changes } });
+    setSession(getSession());
+  }, []);
 
-    setIsBusy(true);
-    try {
-      return await getAccountDeletionPreview();
-    } finally {
-      setIsBusy(false);
-    }
-  }, [session]);
+  // Sunucudaki güncel bilgi (e-posta doğrulandı mı, fotoğraf, giriş yöntemleri). authMe yoksa sessizce geçer.
+  const refreshUser = useCallback(async () => {
+    if (!getSession()?.token) return;
+    const result = await fetchMe();
+    if (result?.success && result.data?.user && String(result.data.user.id) === String(getSession()?.user?.id)) await patchUser(result.data.user);
+  }, [patchUser]);
+
+  const setAvatar = useCallback(async (base64) => {
+    const result = await setAvatarRequest(base64);
+    if (result?.success) await patchUser({ avatar: result.data?.avatar || null });
+    return result;
+  }, [patchUser]);
+
+  const removeAvatar = useCallback(async () => {
+    const result = await removeAvatarRequest();
+    if (result?.success) await patchUser({ avatar: null });
+    return result;
+  }, [patchUser]);
+
+  const resendVerification = useCallback(async () => {
+    const result = await resendVerificationRequest();
+    if (result?.code === "alreadyVerified") await patchUser({ emailVerified: true });
+    return result;
+  }, [patchUser]);
+
+  // Uygulamaya dönünce (ör. e-postadaki doğrulama bağlantısından sonra) bilgiler tazelenir.
+  useEffect(() => {
+    if (!session?.token) return undefined;
+    refreshUser();
+    const sub = AppState.addEventListener("change", (state) => { if (state === "active") refreshUser(); });
+    return () => sub.remove();
+  }, [session?.token, refreshUser]);
 
   const value = useMemo(() => ({
     isReady,
@@ -146,8 +175,11 @@ export const AuthProvider = ({ children }) => {
     logout,
     requestPasswordReset,
     deleteAccount,
-    getDeleteAccountPreview,
-  }), [isReady, isBusy, session, login, loginWithGoogle, register, logout, requestPasswordReset, deleteAccount, getDeleteAccountPreview]);
+    refreshUser,
+    setAvatar,
+    removeAvatar,
+    resendVerification,
+  }), [isReady, isBusy, session, login, loginWithGoogle, register, logout, requestPasswordReset, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

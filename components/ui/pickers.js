@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Pressable, View } from "react-native";
-import { Icon, T } from "./index";
+import { Chip, Icon, T } from "./index";
 import { Input, alpha } from "./extra";
 import { useTheme } from "../../constants/ThemeContext";
 import { t } from "../../util/i18n";
@@ -40,14 +40,24 @@ export const ColorPicker = ({ value, onChange }) => {
   );
 };
 
+// Hızlı seçim: tek tek dokunmak yerine sık kullanılan gün grupları.
+const DAY_SETS = [["Her gün", [0, 1, 2, 3, 4, 5, 6]], ["Hafta içi", [1, 2, 3, 4, 5]], ["Hafta sonu", [0, 6]]];
+
 export const DayPicker = ({ value, color, onChange }) => {
   const { colors } = useTheme();
+  const same = (list) => list.length === value.length && list.every((d) => value.includes(d));
   return (
-    <View style={{ flexDirection: "row", gap: 6 }}>
-      {DAYS.map(([key, short, long]) => {
-        const on = value.includes(key);
-        return <Pressable key={key} onPress={() => onChange(on ? value.filter((d) => d !== key) : [...value, key].sort())} accessibilityRole="button" accessibilityLabel={t(long)} accessibilityState={{ selected: on }} style={{ flex: 1, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? color : colors.surface2, borderWidth: 1, borderColor: on ? color : colors.border }}><T w="medium" s={13} color={on ? "#fff" : colors.text2}>{t(short)}</T></Pressable>;
-      })}
+    <View style={{ gap: 10 }}>
+      <View style={{ flexDirection: "row", gap: 6 }}>
+        {DAYS.map(([key, short, long]) => {
+          const on = value.includes(key);
+          return <Pressable key={key} onPress={() => onChange(on ? value.filter((d) => d !== key) : [...value, key].sort())} accessibilityRole="button" accessibilityLabel={t(long)} accessibilityState={{ selected: on }} style={{ flex: 1, height: 42, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? color : colors.surface2, borderWidth: 1, borderColor: on ? color : colors.border }}><T w="medium" s={13} color={on ? "#fff" : colors.text2}>{t(short)}</T></Pressable>;
+        })}
+      </View>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 7 }}>
+        {DAY_SETS.map(([label, list]) => <Chip key={label} small color={color} active={same(list)} onPress={() => onChange([...list])}>{t(label)}</Chip>)}
+        {value.length ? <Chip small onPress={() => onChange([])}>{t("Temizle")}</Chip> : null}
+      </View>
     </View>
   );
 };

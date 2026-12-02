@@ -13,7 +13,7 @@ struct TimerWidgetLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Text(titleText(context: context))
+                    titleView(context: context)
                         .font(.headline)
                         .lineLimit(1)
                 }
@@ -27,13 +27,13 @@ struct TimerWidgetLiveActivity: Widget {
                     actionButtons(context: context)
                 }
             } compactLeading: {
-                Text(context.attributes.emoji)
+                badge(context: context)
             } compactTrailing: {
                 countdownOrElapsedText(context: context)
                     .monospacedDigit()
                     .frame(width: 42)
             } minimal: {
-                Text(context.attributes.emoji)
+                badge(context: context)
             }
         }
     }
@@ -45,11 +45,35 @@ struct TimerWidgetLiveActivity: Widget {
     // context.state.phase ham değer tutar ("WORK"/"SHORT_BREAK"/"LONG_BREAK") - görüntülenecek
     // Türkçe etiket burada, tek bir yerden (PomodoroActionService.phaseLabel) üretilir; intent'lerin
     // backend'e göndereceği sessionType ile karışmasın diye ayrı tutuluyor.
-    private func titleText(context: ActivityViewContext<TimerActivityAttributes>) -> String {
+    // Pomodoro'da başlığın önünde emoji yerine uygulamanın logosu durur; rutinlerde rutinin kendi emojisi.
+    @ViewBuilder
+    private func titleView(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
         if let phase = context.state.phase {
-            return "\(context.attributes.emoji) \(PomodoroActionService.phaseLabel(phase))"
+            HStack(spacing: 6) {
+                logo(size: 20)
+                Text(PomodoroActionService.phaseLabel(phase))
+            }
+        } else {
+            Text("\(context.attributes.emoji) \(context.attributes.title)")
         }
-        return "\(context.attributes.emoji) \(context.attributes.title)"
+    }
+
+    @ViewBuilder
+    private func badge(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
+        if isPomodoro(context: context) {
+            logo(size: 20)
+        } else {
+            Text(context.attributes.emoji)
+        }
+    }
+
+    // TimerWidget/Assets.xcassets/PomodoroLogo (uygulama simgesindeki kum saati).
+    private func logo(size: CGFloat) -> some View {
+        Image("PomodoroLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous))
     }
 
     // Pomodoro fazlarında hedef bitiş anına (endsAt) doğru geri sayar; rutin zamanlayıcılarında
@@ -68,7 +92,7 @@ struct TimerWidgetLiveActivity: Widget {
     private func lockScreenView(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(titleText(context: context))
+                titleView(context: context)
                     .font(.headline)
                     .foregroundStyle(.white)
                     .lineLimit(1)

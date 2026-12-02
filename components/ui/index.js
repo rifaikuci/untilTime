@@ -3,6 +3,8 @@ import { Pressable, Text, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Path, Rect, Stop } from "react-native-svg";
 import Icon from "react-native-vector-icons/MaterialCommunityIcons";
 import { FONT, alpha, useTheme } from "../../constants/ThemeContext";
+import { usePageBack } from "./PageBack";
+import { t } from "../../util/i18n";
 
 // Web'deki yazı tipleri; w: FONT anahtarı, s: boyut, c: renk anahtarı.
 export const T = ({ w = "regular", s = 14, c = "text", color, style, ...rest }) => {
@@ -28,10 +30,13 @@ export const LogoMark = ({ size = 34 }) => {
   );
 };
 
+// Ana sayfaların başlığı. Sayfa alt menüde değilse (geri oklu sayfa olarak açıldıysa) geri oku da gösterir.
 export const TopBar = ({ right }) => {
   const { colors } = useTheme();
+  const back = usePageBack(null);
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: 20, paddingVertical: 10, gap: 10 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: back ? 16 : 20, paddingVertical: 10, gap: 10 }}>
+      {back ? <IconBtn icon="arrow-left" label={t("Geri")} onPress={back} /> : null}
       <LogoMark size={34} />
       <T w="displayMedium" s={21} style={{ flex: 1 }}>until<T w="displaySemibold" s={21} color={colors.primary}>Time</T></T>
       {right}
@@ -42,8 +47,8 @@ export const TopBar = ({ right }) => {
 export const IconBtn = ({ icon, label, onPress, size = 40 }) => {
   const { colors } = useTheme();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={6}
-      style={({ pressed }) => ({ width: size, height: size, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surface3 : colors.surface, borderWidth: 1, borderColor: colors.border })}>
+    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !onPress }} hitSlop={6}
+      style={({ pressed }) => ({ width: size, height: size, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: pressed ? colors.surface3 : colors.surface, borderWidth: 1, borderColor: colors.border, opacity: onPress ? 1 : 0.35 })}>
       <Icon name={icon} size={20} color={colors.text2} />
     </Pressable>
   );

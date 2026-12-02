@@ -9,11 +9,11 @@ import { t } from "../../util/i18n";
 import { zenStore } from "../zen/zenStore";
 import { TICK_SOUNDS } from "../zen/zenHtml";
 import { confirmStop, toggleMain } from "./actions";
+import CycleFlow from "./CycleFlow";
 
 const R = 96;
 const CIRC = 2 * Math.PI * R;
 const two = (n) => String(n).padStart(2, "0");
-const TABS = [[PHASES.WORK, "Odak"], [PHASES.SHORT_BREAK, "Kısa Mola"], [PHASES.LONG_BREAK, "Uzun Mola"]];
 const NAMES = { WORK: "Odaklanma", SHORT_BREAK: "Kısa Mola", LONG_BREAK: "Uzun Mola" };
 
 export const usePhaseColor = () => {
@@ -71,8 +71,6 @@ const FocusCard = ({ routines, onSettings }) => {
     : t("{phase} · Tur {n}", { phase: t(NAMES[phase]), n: state.cycleIndex });
 
   const perCycle = Number((state?.settings || settings).sessionsBeforeLongBreak) || 4;
-  const pos = state ? (state.cycleIndex - 1) % perCycle : -1;
-  const done = !state ? 0 : phase === PHASES.WORK ? pos : pos + 1;
 
   const rid = state ? state.routineId ?? state.linkedRoutineId : selectedRoutineId;
   const routine = rid ? routines.find((r) => String(r.id) === String(rid)) : null;
@@ -90,19 +88,10 @@ const FocusCard = ({ routines, onSettings }) => {
         <Rect width="100%" height="360" fill="url(#glow)" />
       </Svg>
 
-      <View style={{ flexDirection: "row", gap: 4, padding: 5, borderRadius: 999, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
-        {TABS.map(([key, name]) => {
-          const on = key === phase;
-          return (
-            <View key={key} style={{ flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 11, paddingVertical: 8, borderRadius: 999, backgroundColor: on ? phaseColor : "transparent" }}>
-              <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: on ? "#fff" : colors.text3 }} />
-              <T w="medium" s={12.5} color={on ? "#fff" : colors.text3}>{t(name)}</T>
-            </View>
-          );
-        })}
-      </View>
+      {/* Tur akışı: odaklar, aralarındaki molalar ve şu anki aşama (web ile aynı). */}
+      <View style={{ alignSelf: "stretch", paddingHorizontal: 16 }}><CycleFlow per={perCycle} state={state} color={phaseColor} /></View>
 
-      <View style={{ width: ring, height: ring, marginTop: 24, marginBottom: 14, alignItems: "center", justifyContent: "center" }}>
+      <View style={{ width: ring, height: ring, marginTop: 16, marginBottom: 34, alignItems: "center", justifyContent: "center" }}>
         <Svg width={ring} height={ring} viewBox="0 0 220 220" style={{ position: "absolute" }}>
           <Defs><RadialGradient id="center" cx="35%" cy="30%" r="80%"><Stop offset="0" stopColor={colors.surface} /><Stop offset="1" stopColor={colors.surface2} /></RadialGradient></Defs>
           <Circle cx="110" cy="110" r="79" fill="url(#center)" />
@@ -116,14 +105,6 @@ const FocusCard = ({ routines, onSettings }) => {
         <T s={13} c="text2" numberOfLines={1} style={{ maxWidth: ring * 0.54, minHeight: 20 }}>{sub}</T>
       </View>
 
-      <View style={{ flexDirection: "row", gap: 10, alignItems: "center", minHeight: 16, marginBottom: 20 }} accessibilityLabel={t("Uzun molaya {n} tur kaldı", { n: perCycle - done })}>
-        {Array.from({ length: perCycle }, (_, i) => {
-          const current = state && phase === PHASES.WORK && i === pos;
-          return <View key={i} style={current
-            ? { width: 14, height: 14, borderRadius: 7, borderWidth: 3, borderColor: phaseColor }
-            : { width: 12, height: 12, borderRadius: 6, backgroundColor: i < done ? phaseColor : colors.surface3 }} />;
-        })}
-      </View>
 
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
         <View style={{ paddingTop: 14 }}>

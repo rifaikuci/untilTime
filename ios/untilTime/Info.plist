@@ -35,6 +35,8 @@
 	</array>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Geliştirme sırasında bilgisayardaki sunucuya bağlanmak için kullanılır.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
@@ -49,7 +51,9 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Tam ekran arka planı için fotoğraf ya da video çekebilirsin.</string>
+	<string>Profil fotoğrafı ya da tam ekran arka planı için fotoğraf veya video çekebilirsin.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Profil fotoğrafını galerinden seçebilmen için kullanılır.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Arka plan videosu çekerken ses kaydedilir.</string>
 	<key>UIAppFonts</key>
