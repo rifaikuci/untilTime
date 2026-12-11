@@ -39,6 +39,8 @@ import { routineNotif } from "./util/routineNotif";
 import { routineReminders } from "./util/routineReminders";
 import { routineStore } from "./util/routineStore";
 import { taskReminders } from "./util/taskReminders";
+import { countdownReminders } from "./util/countdownReminders";
+import { countdownStore } from "./util/countdownStore";
 import { goTo } from "./util/navTabs";
 import { BACKEND_DEVICE_ID_KEY, handleNotificationEvent } from "./util/timerNotifications";
 import createWebClient from "./webClient";
@@ -109,7 +111,16 @@ let pendingRoutineId = null;
 // Görev hatırlatmasına dokununca Görevler sayfası açılır.
 let pendingTasks = false;
 const openTasks = () => goTo(navigationRef, "Tasks");
+// Geri sayım hatırlatmasına dokununca Geri sayım sayfası o geri sayım seçili açılır.
+let pendingCountdown = false;
+const openCountdowns = () => goTo(navigationRef, "Countdowns");
 const openRoutineFromReminder = (notification) => {
+  if (countdownReminders.isReminder(notification)) {
+    const id = Number(notification.data.countdownId);
+    if (id) countdownStore.select(id);
+    if (navigationRef.isReady()) openCountdowns(); else pendingCountdown = true;
+    return;
+  }
   if (taskReminders.isReminder(notification)) {
     if (navigationRef.isReady()) openTasks(); else pendingTasks = true;
     return;
@@ -121,13 +132,14 @@ const openRoutineFromReminder = (notification) => {
   else pendingRoutineId = id;
 };
 const onNavReady = async () => {
-  if (!pendingRoutineId && !pendingTasks) {
+  if (!pendingRoutineId && !pendingTasks && !pendingCountdown) {
     const initial = await notifee.getInitialNotification().catch(() => null);
     if (initial) openRoutineFromReminder(initial.notification);
   }
   if (!navigationRef.isReady()) return;
   if (pendingRoutineId) { navigationRef.navigate("RoutineDetail", { id: pendingRoutineId }); pendingRoutineId = null; }
   if (pendingTasks) { openTasks(); pendingTasks = false; }
+  if (pendingCountdown) { openCountdowns(); pendingCountdown = false; }
 };
 
 // Cihazı API'ye tanıtır; çevrimdışıysa sessizce geçer.
@@ -156,14 +168,16 @@ const App = () => {
       // Rutin hatırlatmaları açılışta sunucudaki ayarlara göre düzenlenir (webde yapılan değişiklikler dahil).
       routineStore.load();
       taskReminders.sync();
+      countdownStore.load();
     })();
     const unsubNet = NetInfo.addEventListener((s) => { if (s?.isConnected && s?.isInternetReachable !== false) syncPendingData().catch(() => {}); });
     const unsubApp = AppState.addEventListener("change", (s) => {
       if (s !== "active") return;
-      const tapped = routineReminders.pendingOpen || taskReminders.pendingOpen;
-      if (tapped) { openRoutineFromReminder(tapped); routineReminders.pendingOpen = null; taskReminders.pendingOpen = null; }
+      const tapped = routineReminders.pendingOpen || taskReminders.pendingOpen || countdownReminders.pendingOpen;
+      if (tapped) { openRoutineFromReminder(tapped); routineReminders.pendingOpen = null; taskReminders.pendingOpen = null; countdownReminders.pendingOpen = null; }
       routineStore.load();
       taskReminders.sync();
+      countdownStore.load();
     });
     const unsubNotifee = notifee.onForegroundEvent(async (event) => {
       if (event.type === EventType.PRESS) openRoutineFromReminder(event.detail?.notification);

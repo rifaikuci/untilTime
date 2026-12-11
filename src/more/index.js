@@ -9,6 +9,7 @@ import { LANGS, getLang, setLang, t } from "../../util/i18n";
 import { openMail } from "../../util/mail";
 import { routineReminders } from "../../util/routineReminders";
 import { taskReminderPrefs } from "../../util/taskReminders";
+import { countdownReminders } from "../../util/countdownReminders";
 import { PickerButton, TimePanel } from "../../components/ui/DateTimePicker";
 import { toast } from "../../util/toast";
 import { PAGES as NAV_PAGES, PAGE_KEYS, goTo, useTabs } from "../../util/navTabs";
@@ -22,21 +23,21 @@ const More = ({ navigation }) => {
   const { colors, mode, setMode, accent, setAccent } = useTheme();
   const { user, isAuthenticated, isBusy, logout, setReminderPrefs } = useAuth();
   // Hatırlatma ayarları: hesapta sunucudan (web profildeki Bildirimler kartıyla aynı), misafirde bu cihazdan.
-  const [guest, setGuest] = useState({ routine: true, task: true, time: "22:00" });
+  const [guest, setGuest] = useState({ routine: true, task: true, time: "22:00", countdown: true });
   const [remBusy, setRemBusy] = useState(false);
   const [timeOpen, setTimeOpen] = useState(false);
   const [draftTime, setDraftTime] = useState(null); // panelde seçilmekte olan saat (dakika seçilince kaydedilir)
   const refreshGuest = async () => {
-    const [routine, task] = await Promise.all([routineReminders.guestOn(), taskReminderPrefs()]);
-    setGuest({ routine, task: task.on, time: task.time });
+    const [routine, task, countdown] = await Promise.all([routineReminders.guestOn(), taskReminderPrefs(), countdownReminders.guestOn()]);
+    setGuest({ routine, task: task.on, time: task.time, countdown });
   };
   useEffect(() => { if (!isAuthenticated) refreshGuest(); }, [isAuthenticated]);
   const prefs = isAuthenticated
-    ? { routine: user?.routineReminders !== false, task: user?.taskReminders !== false, time: user?.taskReminderTime || "22:00" }
+    ? { routine: user?.routineReminders !== false, task: user?.taskReminders !== false, time: user?.taskReminderTime || "22:00", countdown: user?.countdownReminders !== false }
     : guest;
   const savePrefs = async (patch, okText) => {
     setRemBusy(true);
-    if ((patch.routineReminders || patch.taskReminders) === true) await routineReminders.ensurePermission();
+    if ((patch.routineReminders || patch.taskReminders || patch.countdownReminders) === true) await routineReminders.ensurePermission();
     const res = await setReminderPrefs(patch);
     setRemBusy(false);
     if (!res?.success) { toast(res?.message || t("İşlem tamamlanamadı."), "err"); return; }
@@ -112,6 +113,15 @@ const More = ({ navigation }) => {
               ) : null}
             </View>
           ) : null}
+          <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 14 }} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T w="medium" s={15.5}>{t("Geri sayım hatırlatması")}</T>
+              <T s={12.5} c="text2" style={{ lineHeight: 18 }}>{t("Bildirimi açık geri sayımlarda saatliyse 12 saat kala, saatsizse o gün 00:00'da hatırlatır.")}</T>
+            </View>
+            <Switch value={prefs.countdown} disabled={remBusy} trackColor={{ true: colors.primary }} accessibilityLabel={t("Geri sayım hatırlatması")}
+              onValueChange={(on) => savePrefs({ countdownReminders: on }, on ? t("Geri sayım hatırlatması açıldı.") : t("Geri sayım hatırlatması kapatıldı."))} />
+          </View>
         </Card>
         <Card title={t("Bağlantılar")} icon="link-variant" style={{ paddingBottom: 8 }}>
           {LINKS.map(([icon, label, value, url]) => (

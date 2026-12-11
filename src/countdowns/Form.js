@@ -5,7 +5,10 @@ import { DatePanel, PickerButton, TimePanel } from "../../components/ui/DateTime
 import { Field, Input, Sheet, alpha } from "../../components/ui/extra";
 import { ColorPicker, EmojiPicker } from "../../components/ui/pickers";
 import { useTheme } from "../../constants/ThemeContext";
+import { useAuth } from "../../constants/AuthContext";
+import { countdownReminders } from "../../util/countdownReminders";
 import { countdownStore } from "../../util/countdownStore";
+import { routineReminders } from "../../util/routineReminders";
 import { dayWord, fmtDate, hasTime, parseStamp, status, timeOf } from "../../util/countdowns";
 import { MONTHS_LONG, WEEKDAYS_LONG, isoDay, parseDay } from "../../util/format";
 import { toast } from "../../util/toast";
@@ -18,19 +21,23 @@ export const PRESETS = [["Doğum günüm", "🎂", "#EC4899", true], ["Sınav", 
 
 const fill = (cd) => {
   const at = cd?.targetDate ? parseStamp(cd.targetDate) : null;
-  return { title: cd?.title || "", emoji: cd?.emoji || "📅", color: (cd?.color || "#6366F1").toUpperCase(), note: cd?.note || "", repeatYearly: !!cd?.repeatYearly, date: at ? isoDay(at) : "", time: at && hasTime(at) ? timeOf(at) : "" };
+  return { title: cd?.title || "", emoji: cd?.emoji || "📅", color: (cd?.color || "#6366F1").toUpperCase(), note: cd?.note || "", repeatYearly: !!cd?.repeatYearly, reminderEnabled: !!cd?.reminderEnabled, date: at ? isoDay(at) : "", time: at && hasTime(at) ? timeOf(at) : "" };
 };
 
 // item: undefined = kapalı, null = yeni, nesne = düzenle (id yoksa hazır öneri)
 const CountdownForm = ({ item, onClose }) => {
   const { colors } = useTheme();
+  const { user } = useAuth();
+  const [guestOn, setGuestOn] = useState(true);
   const [form, setForm] = useState(fill());
   const [panel, setPanel] = useState(null);
   const [saving, setSaving] = useState(false);
   const open = item !== undefined;
   const id = item?.id || null;
 
-  useEffect(() => { if (open) { setForm(fill(item)); setPanel(item && !item.id ? "date" : null); } }, [open, item]);
+  useEffect(() => { if (open) { setForm(fill(item)); setPanel(item && !item.id ? "date" : null); countdownReminders.guestOn().then(setGuestOn); } }, [open, item]);
+  // Genel ayar kapalıysa (web profil / Diğer) formda uyarı gösterilir.
+  const allMuted = user?.id ? user.countdownReminders === false : !guestOn;
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const usePreset = (p) => { set({ title: t(p.title), emoji: p.emoji, color: p.color, repeatYearly: p.repeatYearly }); if (!form.date) setPanel("date"); };
 
@@ -40,7 +47,9 @@ const CountdownForm = ({ item, onClose }) => {
     if (!form.date) { toast(t("Bir tarih seçiniz."), "err"); setPanel("date"); return; }
     setSaving(true);
     try {
-      await countdownStore.save(id, { title, emoji: form.emoji, color: form.color, note: form.note.trim(), targetDate: `${form.date} ${form.time || "00:00"}:00`, repeatYearly: form.repeatYearly ? 1 : 0 });
+      // Bildirim istendiyse izin sorulur (reddedilirse kayıt yine yapılır, uyarı gösterilir).
+      if (form.reminderEnabled && !allMuted && !(await routineReminders.ensurePermission())) toast(t("Bildirim izni verilmedi. Hatırlatmalar için Ayarlar'dan izin verebilirsin."), "err", 5000);
+      await countdownStore.save(id, { title, emoji: form.emoji, color: form.color, note: form.note.trim(), targetDate: `${form.date} ${form.time || "00:00"}:00`, repeatYearly: form.repeatYearly ? 1 : 0, reminderEnabled: form.reminderEnabled ? 1 : 0 });
       onClose();
     } catch (error) { toast(error.message, "err"); } finally { setSaving(false); }
   };
@@ -79,6 +88,13 @@ const CountdownForm = ({ item, onClose }) => {
       <View style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
         <View style={{ flex: 1, gap: 2 }}><T w="medium">{t("Her yıl tekrarla")}</T><T s={12.5} c="text2">{t("Doğum günü, yıl dönümü gibi: tarih geçince bir sonraki yıla sayar.")}</T></View>
         <Switch value={form.repeatYearly} onValueChange={(repeatYearly) => set({ repeatYearly })} trackColor={{ true: colors.primary }} accessibilityLabel={t("Her yıl tekrarla")} />
+      </View>
+      <View style={{ gap: 8, padding: 14, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+          <View style={{ flex: 1, gap: 2 }}><T w="medium">{t("Bildirim gönder")}</T><T s={12.5} c="text2">{form.time ? t("Etkinlikten 12 saat önce hatırlatır.") : t("Etkinlik günü 00:00'da hatırlatır.")}</T></View>
+          <Switch value={form.reminderEnabled} onValueChange={(reminderEnabled) => set({ reminderEnabled })} trackColor={{ true: colors.primary }} accessibilityLabel={t("Bildirim gönder")} />
+        </View>
+        {form.reminderEnabled && allMuted ? <T s={12.5} c="text3">{t("Tüm geri sayım hatırlatmaları kapalı; Diğer → Bildirimler'den açabilirsin.")}</T> : null}
       </View>
       <Field icon="emoticon-happy-outline" label={t("Simge")}><EmojiPicker options={EMOJIS} value={form.emoji} color={form.color} onChange={(emoji) => set({ emoji })} /></Field>
       <Field icon="palette-outline" label={t("Renk")}><ColorPicker value={form.color} onChange={(color) => set({ color })} /></Field>

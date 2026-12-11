@@ -24,6 +24,8 @@ import { pomodoroStore } from "../util/pomodoroStore";
 import { routineReminders } from "../util/routineReminders";
 import { routineStore } from "../util/routineStore";
 import { taskReminders } from "../util/taskReminders";
+import { countdownReminders } from "../util/countdownReminders";
+import { countdownStore } from "../util/countdownStore";
 
 const AuthContext = createContext(null);
 
@@ -43,6 +45,7 @@ export const AuthProvider = ({ children }) => {
       pomodoroStore.ownerChanged();
       routineReminders.clear().then(() => routineStore.load());
       taskReminders.clear().then(() => taskReminders.sync());
+      countdownReminders.clear().then(() => countdownStore.load());
     });
     return () => sub.remove();
   }, []);
@@ -54,6 +57,7 @@ export const AuthProvider = ({ children }) => {
     // Önceki hesabın hatırlatmaları silinir; yeni hesabın (ya da misafirin) rutinleri yüklenince yeniden kurulur.
     routineReminders.clear().then(() => routineStore.load());
     taskReminders.clear().then(() => taskReminders.sync());
+    countdownReminders.clear().then(() => countdownStore.load());
   }, []);
 
   const login = useCallback(async (payload) => {
@@ -154,6 +158,7 @@ export const AuthProvider = ({ children }) => {
     const next = result.data.user;
     if (prev.routineReminders !== next.routineReminders) routineStore.load();
     if (prev.taskReminders !== next.taskReminders || prev.taskReminderTime !== next.taskReminderTime) taskReminders.sync();
+    if (prev.countdownReminders !== next.countdownReminders) countdownReminders.sync();
   }, [patchUser]);
 
   const setAvatar = useCallback(async (base64) => {
@@ -201,7 +206,7 @@ export const AuthProvider = ({ children }) => {
   }, [patchUser]);
 
   // Hatırlatma ayarları (rutin hatırlatmaları, görev hatırlatması ve saati): hesapta sunucuya yazılır (web profildeki
-  // Bildirimler kartıyla aynı), misafirde bu cihazda. patch: { routineReminders?, taskReminders?, taskReminderTime? }
+  // Bildirimler kartıyla aynı), misafirde bu cihazda. patch: { routineReminders?, taskReminders?, taskReminderTime?, countdownReminders? }
   const setReminderPrefs = useCallback(async (patch) => {
     if (getSession()?.user?.id) {
       const result = await setPreferencesRequest(patch);
@@ -213,9 +218,11 @@ export const AuthProvider = ({ children }) => {
       if ("taskReminders" in patch) guestTask.on = !!patch.taskReminders;
       if ("taskReminderTime" in patch) guestTask.time = patch.taskReminderTime;
       if (Object.keys(guestTask).length) await taskReminders.setGuest(guestTask);
+      if ("countdownReminders" in patch) await countdownReminders.setGuestOn(!!patch.countdownReminders);
     }
     if ("routineReminders" in patch) await routineStore.load();
     if ("taskReminders" in patch || "taskReminderTime" in patch) await taskReminders.sync();
+    if ("countdownReminders" in patch) await countdownReminders.sync();
     return { success: true };
   }, [patchUser]);
 

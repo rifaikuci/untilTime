@@ -10,6 +10,7 @@ import {handleNotificationEvent} from './util/timerNotifications';
 import {handlePomodoroNotificationEvent} from './util/pomodoroNotifications';
 import {routineReminders} from './util/routineReminders';
 import {taskReminders} from './util/taskReminders';
+import {countdownReminders} from './util/countdownReminders';
 import {EventType} from 'react-native-notify-kit';
 
 // Component ağacının tamamen dışında, modül seviyesinde kaydedilmeli - uygulama arka
@@ -21,6 +22,9 @@ notifee.onBackgroundEvent(async (event) => {
   }
   if (event.type === EventType.PRESS && taskReminders.isReminder(event.detail?.notification)) {
     taskReminders.pendingOpen = event.detail.notification;
+  }
+  if (event.type === EventType.PRESS && countdownReminders.isReminder(event.detail?.notification)) {
+    countdownReminders.pendingOpen = event.detail.notification;
   }
   await handleNotificationEvent(event);
   await handlePomodoroNotificationEvent(event);

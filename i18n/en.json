@@ -1328,5 +1328,14 @@
  "Görev hatırlatması açıldı.": "Task reminder turned on.",
  "Görev hatırlatması kapatıldı.": "Task reminder turned off.",
  "Görev hatırlatma saati {time} olarak kaydedildi.": "Task reminder time saved as {time}.",
- "Geçerli bir saat seç.": "Choose a valid time."
+ "Geçerli bir saat seç.": "Choose a valid time.",
+ "Geri sayım hatırlatması": "Countdown reminder",
+ "Geri sayım hatırlatması açıldı.": "Countdown reminder turned on.",
+ "Geri sayım hatırlatması kapatıldı.": "Countdown reminder turned off.",
+ "Bildirimi açık geri sayımlarda saatliyse 12 saat kala, saatsizse o gün 00:00'da hatırlatır.": "For countdowns with notifications on: 12 hours before if a time is set, otherwise at 00:00 on the day.",
+ "Etkinlikten 12 saat önce hatırlatır.": "Reminds you 12 hours before the event.",
+ "Etkinlik günü 00:00'da hatırlatır.": "Reminds you at 00:00 on the day of the event.",
+ "Tüm geri sayım hatırlatmaları kapalı; Diğer → Bildirimler'den açabilirsin.": "All countdown reminders are off; you can turn them on in More → Notifications.",
+ "12 saat kaldı!": "12 hours to go!",
+ "Beklenen gün geldi, bugün!": "The day is here, it's today!"
 }

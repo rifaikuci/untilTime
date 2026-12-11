@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { post, send } from "./api";
 import { parseStamp } from "./countdowns";
+import { countdownReminders } from "./countdownReminders";
 import { generateLocalId } from "./localId";
 import { getOwner, initSession } from "./session";
 import { getPendingQueueCount, onRefResolved, resolveRefs, syncPendingData } from "./syncService";
@@ -9,7 +10,7 @@ import { toast } from "./toast";
 import { t } from "./i18n";
 
 // Geri sayımlar. Son liste hesap başına saklanır: çevrimdışı da açılır, eklenir, düzenlenir, silinir.
-// öğe: { id, title, emoji, color, targetDate, repeatYearly, note, createdAt, ref }
+// öğe: { id, title, emoji, color, targetDate, repeatYearly, reminderEnabled, note, createdAt, ref }
 const EMPTY = { items: null, error: null, selectedId: null };
 let snap = EMPTY;
 let owner = null;
@@ -21,10 +22,11 @@ const listeners = new Set();
 const cacheKey = () => `@untiltime/countdowns_${getOwner()}`;
 const selectedKey = () => `@untiltime/countdown_selected_${getOwner()}`;
 
-const emit = (patch) => { snap = { ...snap, ...patch }; listeners.forEach((fn) => fn()); };
+// Liste her değişince geri sayım hatırlatmaları yeniden düzenlenir.
+const emit = (patch) => { snap = { ...snap, ...patch }; listeners.forEach((fn) => fn()); if (patch.items) countdownReminders.syncSoon(snap.items); };
 const normalize = (r) => ({
   id: Number(r.id), title: r.title || t("Etkinlik"), emoji: r.emoji || "📅", color: /^#[0-9a-f]{6}$/i.test(r.color || "") ? r.color : "#6366F1",
-  note: r.note || "", repeatYearly: Number(r.repeatYearly) === 1, targetDate: r.targetDate, createdAt: r.createdAt,
+  note: r.note || "", repeatYearly: Number(r.repeatYearly) === 1, reminderEnabled: Number(r.reminderEnabled) === 1, targetDate: r.targetDate, createdAt: r.createdAt,
 });
 const persist = () => { if (owner === getOwner()) AsyncStorage.setItem(cacheKey(), JSON.stringify(snap.items || [])).catch(() => {}); };
 const setItems = (items) => { version += 1; emit({ items }); persist(); };
@@ -94,7 +96,7 @@ export const countdownStore = {
   // Formun kaydı: hata olursa form açık kalsın diye fırlatır.
   save: async (id, payload) => {
     const forOwner = owner;
-    const local = { ...payload, repeatYearly: !!payload.repeatYearly };
+    const local = { ...payload, repeatYearly: !!payload.repeatYearly, reminderEnabled: !!payload.reminderEnabled };
     if (id) {
       const res = await write("updateCountdown", { ...payload, countdownId: find(id)?.id ?? id });
       if (forOwner === owner) patch(id, { ...local, ...(res.data ? normalize(res.data) : {}) });
