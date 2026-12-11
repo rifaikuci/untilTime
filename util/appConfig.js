@@ -1,12 +1,17 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { post } from "./api";
+import { getLang } from "./i18n";
 
-// Uygulama geneli ayarlar (API: getAppConfig, yönetim panelinden değişir). Son bilinen değer saklanır:
-// çevrimdışıyken de hatırlatmalar son seçilen tarzla kurulur.
+// Uygulama geneli ayarlar (API: getAppConfig, yönetim panelinden değişir):
+//  reminderStyle: "fun" | "standard"
+//  messages: hatırlatma cümleleri, türe göre (routine, task_many, task_one, task_overdue, task_overdue_only), messagesLang dilinde
+// Son bilinen değer saklanır: çevrimdışıyken de hatırlatmalar son alınan tarz ve cümlelerle kurulur.
 const KEY = "@untiltime/app_config";
-const DEFAULTS = { reminderStyle: "fun" };
+const DEFAULTS = { reminderStyle: "fun", messages: null, messagesLang: null };
+const TTL = 10 * 60 * 1000;
 let config = null;
 let fetchedAt = 0;
+let fetchedLang = null;
 
 const load = async () => {
   if (config) return config;
@@ -15,15 +20,18 @@ const load = async () => {
 };
 
 export const appConfig = {
-  // En fazla 10 dakikada bir sunucudan tazelenir.
+  // En fazla 10 dakikada bir (dil değişince hemen) sunucudan tazelenir.
   get: async () => {
     await load();
-    if (Date.now() - fetchedAt > 10 * 60 * 1000) {
+    const lang = getLang();
+    if (Date.now() - fetchedAt > TTL || fetchedLang !== lang) {
       try {
-        const res = await post("getAppConfig");
+        const res = await post("getAppConfig", { lang });
         if (res?.success && res.data) {
+          // Sunucu cümle göndermezse (tablo yok) saklı cümleler bırakılmaz: uygulamadaki liste kullanılır.
           config = { ...DEFAULTS, ...res.data };
           fetchedAt = Date.now();
+          fetchedLang = lang;
           AsyncStorage.setItem(KEY, JSON.stringify(config)).catch(() => {});
         }
       } catch (e) { /* çevrimdışı: son bilinen değer */ }

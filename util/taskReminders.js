@@ -104,9 +104,9 @@ const doSync = async () => {
     const eski = i === 0 ? data.overdue : 0;
     if (n || eski) want.push({ key: `${PREFIX}${date}`, date, when, n, eski });
   }
-  const style = (await appConfig.get()).reminderStyle;
+  const config = await appConfig.get();
   const name = String(getSession()?.user?.firstName || "").trim();
-  const sig = JSON.stringify([getOwner(), getLang(), style, name, prefs.time, want.map((p) => [p.key, p.n, p.eski])]);
+  const sig = JSON.stringify([getOwner(), getLang(), config.reminderStyle, config.messages, name, prefs.time, want.map((p) => [p.key, p.n, p.eski])]);
   const have = await ourIds();
   const same = (await AsyncStorage.getItem(SIG_KEY).catch(() => null)) === sig && have.length === want.length && want.every((p) => have.includes(p.key));
   if (same) return;
@@ -116,7 +116,7 @@ const doSync = async () => {
   if (stale.length) await notifee.cancelTriggerNotifications(stale).catch(() => {});
   await ensureChannel();
   for (const p of want) {
-    const { title, body } = taskText(style, { n: p.n, eski: p.eski || null, ad: name || null }, `${p.key}`);
+    const { title, body } = taskText(config, { n: p.n, eski: p.eski || null, ad: name || null }, `${p.key}`);
     try {
       await notifee.createTriggerNotification({
         id: p.key, title, body,

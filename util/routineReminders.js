@@ -71,10 +71,10 @@ export const plan = (routines, now = new Date()) => {
 };
 
 // Metin: yönetimden seçilen tarza göre (esprili havuz ya da düz metin); cümle her hafta değişir.
-const content = (p, style, name, week) => ({
+const content = (p, config, name, week) => ({
   id: p.key,
   title: `${p.emoji} ${p.title}`.trim(),
-  body: routineText(style, { rutin: p.title, ad: name || null, hedef: p.goal ? goal(p.goal) : null, seri: p.streak || null }, `${p.key}|${week}`),
+  body: routineText(config, { rutin: p.title, ad: name || null, hedef: p.goal ? goal(p.goal) : null, seri: p.streak || null }, `${p.key}|${week}`),
   data: { kind: "routine-reminder", routineId: String(p.routineId) },
   android: { channelId: CHANNEL_ID, smallIcon: "ic_notification", visibility: AndroidVisibility.PUBLIC, pressAction: { id: "default" } },
   ios: { sound: "default" },
@@ -98,10 +98,10 @@ const doSync = async (routines) => {
 
   // Bir sonraki an her gün değişir; imzada ayar (gün, saat, başlık, hedef, seri), dil, tarz, ad ve hafta yer alır
   // (haftada bir, uygulama açılınca cümleler yenilenir).
-  const style = (await appConfig.get()).reminderStyle;
+  const config = await appConfig.get();
   const name = String(getSession()?.user?.firstName || "").trim();
   const week = weekKey();
-  const sig = JSON.stringify([getOwner(), getLang(), style, name, week, want.map((p) => [p.key, p.time, p.title, p.emoji, p.goal, p.streak])]);
+  const sig = JSON.stringify([getOwner(), getLang(), config.reminderStyle, config.messages, name, week, want.map((p) => [p.key, p.time, p.title, p.emoji, p.goal, p.streak])]);
   const have = await ourIds();
   const same = (await AsyncStorage.getItem(SIG_KEY).catch(() => null)) === sig && have.length === want.length && want.every((p) => have.includes(p.key));
   if (same) return;
@@ -112,7 +112,7 @@ const doSync = async (routines) => {
   await ensureChannel();
   for (const p of want) {
     try {
-      await notifee.createTriggerNotification(content(p, style, name, week), { type: TriggerType.TIMESTAMP, timestamp: p.at, repeatFrequency: RepeatFrequency.WEEKLY });
+      await notifee.createTriggerNotification(content(p, config, name, week), { type: TriggerType.TIMESTAMP, timestamp: p.at, repeatFrequency: RepeatFrequency.WEEKLY });
     } catch (error) {
       console.warn("Rutin hatırlatması kurulamadı:", error?.message);
     }

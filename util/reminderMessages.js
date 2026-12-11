@@ -160,6 +160,10 @@ const STANDARD = {
   ar: { routineGoal: "حان وقت الروتين! هدفك اليوم: {hedef}", routine: "حان وقت الروتين! هل أنت مستعد للبدء؟", task: "لديك {n} مهام غير مكتملة اليوم.", taskOverdue: "{n} مهام من اليوم و{eski} من الأيام السابقة غير مكتملة.", taskOverdueOnly: "{eski} مهام من الأيام السابقة غير مكتملة.", taskTitle: "📝 مهامك" },
 };
 
+// Uygulamaya gömülü cümleler: sunucudan (yönetim paneli → Bildirimler) cümle gelmezse kullanılır.
+// Sunucu tablosunun ilk içeriği de buradan üretildi (management/api/settings/seed-reminder-messages.sql).
+export const BUILTIN = { ROUTINE, TASK };
+
 const langOf = () => (ROUTINE[getLang()] ? getLang() : "tr");
 
 const fillIn = (text, vars) => text.replace(/\{(\w+)\}/g, (_, k) => (vars[k] != null ? String(vars[k]) : ""));
@@ -176,23 +180,30 @@ const pickFrom = (list, vars, seed) => {
 // Haftanın numarası (tohum için): cümleler haftada bir değişir.
 export const weekKey = (ms = Date.now()) => Math.floor((ms / 86400000 + 3) / 7);
 
+// Cümle havuzu: yönetim panelinden gelen (appConfig.messages, bu dilde ve o türde en az bir cümle varsa), yoksa gömülü liste.
+// remote: { routine: [...], task_many: [...], ... } ve remoteLang: cümlelerin dili.
+const poolOf = (kind, remote, remoteLang) => {
+  const list = remote && remoteLang === langOf() && Array.isArray(remote[kind]) ? remote[kind].filter((x) => typeof x === "string" && x.trim()) : null;
+  if (list && list.length) return list;
+  const T = TASK[langOf()];
+  return { routine: ROUTINE[langOf()], task_many: T.many, task_one: T.one, task_overdue: T.overdue, task_overdue_only: T.overdueOnly }[kind];
+};
+
 // Rutin bildiriminin metni. vars: { rutin, ad?, hedef?, seri? } (seri yalnızca 2 ve üstüyse verilmeli).
-export const routineText = (style, vars, seed) => {
+// config: appConfig.get() sonucu ({ reminderStyle, messages, messagesLang }).
+export const routineText = (config, vars, seed) => {
   const s = STANDARD[langOf()];
-  if (style === "standard") return vars.hedef ? fillIn(s.routineGoal, vars) : s.routine;
-  return pickFrom(ROUTINE[langOf()], vars, seed) || (vars.hedef ? fillIn(s.routineGoal, vars) : s.routine);
+  const plain = vars.hedef ? fillIn(s.routineGoal, vars) : s.routine;
+  if (config?.reminderStyle === "standard") return plain;
+  return pickFrom(poolOf("routine", config?.messages, config?.messagesLang), vars, seed) || plain;
 };
 
 // Görev bildiriminin başlığı ve metni. n: bugünün tiklenmemişleri, eski: önceki günlerden kalanlar.
-export const taskText = (style, { n, eski, ad }, seed) => {
+export const taskText = (config, { n, eski, ad }, seed) => {
   const s = STANDARD[langOf()];
   const vars = { n, eski, ad };
-  let body;
-  if (style === "standard") body = fillIn(eski ? (n ? s.taskOverdue : s.taskOverdueOnly) : s.task, vars);
-  else {
-    const pool = TASK[langOf()];
-    const list = eski ? (n ? pool.overdue : pool.overdueOnly) : n === 1 ? pool.one : pool.many;
-    body = pickFrom(list, vars, seed) || fillIn(eski ? (n ? s.taskOverdue : s.taskOverdueOnly) : s.task, vars);
-  }
-  return { title: s.taskTitle, body };
+  const plain = fillIn(eski ? (n ? s.taskOverdue : s.taskOverdueOnly) : s.task, vars);
+  if (config?.reminderStyle === "standard") return { title: s.taskTitle, body: plain };
+  const kind = eski ? (n ? "task_overdue" : "task_overdue_only") : n === 1 ? "task_one" : "task_many";
+  return { title: s.taskTitle, body: pickFrom(poolOf(kind, config?.messages, config?.messagesLang), vars, seed) || plain };
 };
