@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Linking, Pressable, ScrollView, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Linking, Pressable, ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Btn, Card, Chip, Icon, T, TopBar } from "../../components/ui";
 import Avatar from "../../components/ui/Avatar";
@@ -7,6 +7,8 @@ import { ACCENTS, useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
 import { LANGS, getLang, setLang, t } from "../../util/i18n";
 import { openMail } from "../../util/mail";
+import { routineReminders } from "../../util/routineReminders";
+import { toast } from "../../util/toast";
 import { PAGES as NAV_PAGES, PAGE_KEYS, goTo, useTabs } from "../../util/navTabs";
 import TabsEditor from "./TabsEditor";
 
@@ -16,7 +18,21 @@ const MODES = [["light", "Açık"], ["dark", "Koyu"], ["system", "Sistem"]];
 
 const More = ({ navigation }) => {
   const { colors, mode, setMode, accent, setAccent } = useTheme();
-  const { user, isAuthenticated, isBusy, logout } = useAuth();
+  const { user, isAuthenticated, isBusy, logout, setRoutineReminders } = useAuth();
+  // Rutin hatırlatmalarının genel ayarı: hesapta sunucudan (web profildeki düğmeyle aynı), misafirde bu cihazdan.
+  const [guestOn, setGuestOn] = useState(true);
+  const [remBusy, setRemBusy] = useState(false);
+  useEffect(() => { if (!isAuthenticated) routineReminders.guestOn().then(setGuestOn); }, [isAuthenticated]);
+  const remindersOn = isAuthenticated ? user?.routineReminders !== false : guestOn;
+  const toggleReminders = async (on) => {
+    setRemBusy(true);
+    if (!isAuthenticated) setGuestOn(on);
+    if (on) await routineReminders.ensurePermission();
+    const res = await setRoutineReminders(on);
+    setRemBusy(false);
+    if (!res?.success) { if (!isAuthenticated) setGuestOn(!on); toast(res?.message || t("İşlem tamamlanamadı."), "err"); return; }
+    toast(on ? t("Rutin hatırlatmaları açıldı.") : t("Rutin hatırlatmaları kapatıldı."));
+  };
   const name = user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : t("Misafir");
   const tabs = useTabs();
   const [editTabs, setEditTabs] = useState(false);
@@ -51,6 +67,15 @@ const More = ({ navigation }) => {
               <Icon name={locked ? "lock-outline" : "chevron-right"} size={locked ? 19 : 22} color={colors.text3} />
             </Pressable>
           ))}
+        </Card>
+        <Card title={t("Bildirimler")} icon="bell-outline">
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T w="medium" s={15.5}>{t("Rutin hatırlatmaları")}</T>
+              <T s={12.5} c="text2" style={{ lineHeight: 18 }}>{t("Kapatınca hiçbir rutin için hatırlatma gelmez; rutinlerdeki gün ve saat ayarları korunur.")}</T>
+            </View>
+            <Switch value={remindersOn} disabled={remBusy} onValueChange={toggleReminders} trackColor={{ true: colors.primary }} accessibilityLabel={t("Rutin hatırlatmaları")} />
+          </View>
         </Card>
         <Card title={t("Bağlantılar")} icon="link-variant" style={{ paddingBottom: 8 }}>
           {LINKS.map(([icon, label, value, url]) => (

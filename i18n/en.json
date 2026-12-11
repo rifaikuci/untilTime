@@ -1309,5 +1309,19 @@
  "Şifren değiştirildi. Diğer cihazlardaki oturumların kapatıldı.": "Your password was changed. You've been signed out on other devices.",
  "Şifreyi değiştir": "Change password",
  "Şu anki adresin:": "Current address:",
- "Şifren değişince diğer cihazlardaki oturumların kapanır; bu cihazda açık kalırsın.": "When your password changes you'll be signed out on other devices; you stay signed in on this device."
+ "Şifren değişince diğer cihazlardaki oturumların kapanır; bu cihazda açık kalırsın.": "When your password changes you'll be signed out on other devices; you stay signed in on this device.",
+ "Bildirim gönder": "Send notifications",
+ "Bildirim izni verilmedi. Hatırlatmalar için Ayarlar'dan izin verebilirsin.": "Notification permission wasn't granted. You can allow it in Settings to get reminders.",
+ "Bildirim için bir saat seç.": "Choose a time to get notifications.",
+ "Bildirimler": "Notifications",
+ "Hatırlatma saati": "Reminder time",
+ "Kapalıyken bildirim gelmez; seçili günler seride sayılmaya devam eder.": "While off, no notifications arrive; the selected days still count toward your streak.",
+ "Kapatınca hiçbir rutin için hatırlatma gelmez; rutinlerdeki gün ve saat ayarları korunur.": "When off, no routine sends reminders; the days and times set in your routines are kept.",
+ "Rutin hatırlatmaları": "Routine reminders",
+ "Rutin hatırlatmaları açıldı.": "Routine reminders turned on.",
+ "Rutin hatırlatmaları kapatıldı.": "Routine reminders turned off.",
+ "Rutin zamanı! Başlamaya hazır mısın?": "Routine time! Ready to start?",
+ "Rutin zamanı! Bugünkü hedefin: {goal}": "Routine time! Today's goal: {goal}",
+ "Seçili günlerde {time} için telefonuna bildirim gelir.": "On the selected days you'll get a notification on your phone at {time}.",
+ "Tüm rutin hatırlatmaları kapatılmış; açana kadar bildirim gelmez.": "All routine reminders are turned off; no notifications will arrive until you turn them back on."
 }

@@ -67,6 +67,9 @@ export const requestEmailChange = (newEmail, currentPassword) => request("authRe
 export const resendEmailChange = () => request("authResendEmailChange", {}, t("Bir hata oluştu, lütfen tekrar deneyin."));
 export const cancelEmailChange = () => request("authCancelEmailChange", {}, t("Bir hata oluştu, lütfen tekrar deneyin."));
 
+// Hesap tercihleri (şimdilik rutin hatırlatmalarının genel ayarı: { routineReminders: true/false }).
+export const setPreferences = (prefs) => request("authSetPreferences", prefs, t("İşlem tamamlanamadı."));
+
 export const logoutUser = async () => {
   try { await callBackend("authLogout", {}); } catch (error) { /* bağlantı yoksa yalnızca bu cihazda kapanır */ }
 };

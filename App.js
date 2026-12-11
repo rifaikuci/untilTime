@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useSyncExternalStore } from "react";
-import { Platform } from "react-native";
+import { AppState, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
-import notifee from "react-native-notify-kit";
-import { NavigationContainer } from "@react-navigation/native";
+import notifee, { EventType } from "react-native-notify-kit";
+import { NavigationContainer, createNavigationContainerRef } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createStackNavigator } from "@react-navigation/stack";
 import { SafeAreaProvider, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -36,6 +36,8 @@ import { handlePomodoroNotificationEvent } from "./util/pomodoroNotifications";
 import { initSession, refreshNativeContext } from "./util/session";
 import { syncPendingData } from "./util/syncService";
 import { routineNotif } from "./util/routineNotif";
+import { routineReminders } from "./util/routineReminders";
+import { routineStore } from "./util/routineStore";
 import { BACKEND_DEVICE_ID_KEY, handleNotificationEvent } from "./util/timerNotifications";
 import createWebClient from "./webClient";
 import { PageBack } from "./components/ui/PageBack";
@@ -83,7 +85,7 @@ const AppNavigator = () => {
 
   const fonts = Object.fromEntries([["regular", FONT.regular], ["medium", FONT.medium], ["bold", FONT.semibold], ["heavy", FONT.semibold]].map(([k, fontFamily]) => [k, { fontFamily, fontWeight: "400" }]));
   return (
-    <NavigationContainer key={lang} theme={{ dark: isDark, fonts, colors: { primary: colors.primary, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, notification: colors.primary } }}>
+    <NavigationContainer key={lang} ref={navigationRef} onReady={onNavReady} theme={{ dark: isDark, fonts, colors: { primary: colors.primary, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, notification: colors.primary } }}>
       <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="Root" component={Tabs} />
         <Stack.Screen name="RoutineDetail" component={RoutineDetail} />
@@ -97,6 +99,27 @@ const AppNavigator = () => {
       </Stack.Navigator>
     </NavigationContainer>
   );
+};
+
+// Rutin hatırlatmasına dokununca o rutinin detayı açılır (uygulama kapalıyken açıldıysa navigasyon hazır olunca).
+const navigationRef = createNavigationContainerRef();
+let pendingRoutineId = null;
+const openRoutineFromReminder = (notification) => {
+  if (!routineReminders.isReminder(notification)) return;
+  const id = Number(notification.data.routineId);
+  if (!id) return;
+  if (navigationRef.isReady()) navigationRef.navigate("RoutineDetail", { id });
+  else pendingRoutineId = id;
+};
+const onNavReady = async () => {
+  if (!pendingRoutineId) {
+    const initial = await notifee.getInitialNotification().catch(() => null);
+    if (initial) openRoutineFromReminder(initial.notification);
+  }
+  if (pendingRoutineId && navigationRef.isReady()) {
+    navigationRef.navigate("RoutineDetail", { id: pendingRoutineId });
+    pendingRoutineId = null;
+  }
 };
 
 // Cihazı API'ye tanıtır; çevrimdışıysa sessizce geçer.
@@ -122,13 +145,21 @@ const App = () => {
       await routineNotif.load();
       setReady(true);
       registerDevice();
+      // Rutin hatırlatmaları açılışta sunucudaki ayarlara göre düzenlenir (webde yapılan değişiklikler dahil).
+      routineStore.load();
     })();
     const unsubNet = NetInfo.addEventListener((s) => { if (s?.isConnected && s?.isInternetReachable !== false) syncPendingData().catch(() => {}); });
+    const unsubApp = AppState.addEventListener("change", (s) => {
+      if (s !== "active") return;
+      if (routineReminders.pendingOpen) { openRoutineFromReminder(routineReminders.pendingOpen); routineReminders.pendingOpen = null; }
+      routineStore.load();
+    });
     const unsubNotifee = notifee.onForegroundEvent(async (event) => {
+      if (event.type === EventType.PRESS) openRoutineFromReminder(event.detail?.notification);
       await handleNotificationEvent(event);
       await handlePomodoroNotificationEvent(event);
     });
-    return () => { unsubNet(); unsubNotifee(); };
+    return () => { unsubNet(); unsubApp.remove(); unsubNotifee(); };
   }, []);
 
   return (

@@ -6,6 +6,7 @@ import { celebrate } from "./badges";
 import { duration, isTruthy } from "./format";
 import { stopRoutineCore } from "./routineTimerCore";
 import { getDeviceKey, getOwner, initSession } from "./session";
+import { routineReminders } from "./routineReminders";
 import { getPendingQueueCount, syncPendingData } from "./syncService";
 import { TIMER_STOPPED_FROM_NOTIFICATION_EVENT, ensureNotificationPermission, hideTimerNotification, reconcileNotifications, showTimerNotification } from "./timerNotifications";
 import { routineNotif } from "./routineNotif";
@@ -58,6 +59,8 @@ const load = async () => {
     if (!Array.isArray(list)) throw new Error(list?.message || t("Rutinler yüklenemedi"));
     const routines = list.map(normalize);
     store(routines);
+    // Hatırlatma bildirimleri sunucudaki gün/saat/açık-kapalı ayarına göre yeniden düzenlenir.
+    routineReminders.sync(routines);
     routines.forEach((r) => celebrate(`r${r.id}`, r, r.title));
     // Bildirimi kapatılan rutinler listede olmayınca kartları da kapanır.
     reconcileNotifications(routines.filter((r) => r.active && routineNotif.shows(r.id)).map((r) => ({ id: r.id, deviceId: getDeviceKey(), routineTimesId: r.routineTimesId, title: r.title, emoji: r.emoji, startedAtLocal: r.startedAt })));

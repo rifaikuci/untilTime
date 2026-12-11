@@ -1421,5 +1421,19 @@
  "Şifren değiştirildi. Diğer cihazlardaki oturumların kapatıldı.": "تم تغيير كلمة المرور. وأُغلقت الجلسات على الأجهزة الأخرى.",
  "Şifreyi değiştir": "تغيير كلمة المرور",
  "Şu anki adresin:": "العنوان الحالي:",
- "Şifren değişince diğer cihazlardaki oturumların kapanır; bu cihazda açık kalırsın.": "عند تغيير كلمة المرور تُغلق الجلسات على الأجهزة الأخرى، وتبقى الجلسة مفتوحة على هذا الجهاز."
+ "Şifren değişince diğer cihazlardaki oturumların kapanır; bu cihazda açık kalırsın.": "عند تغيير كلمة المرور تُغلق الجلسات على الأجهزة الأخرى، وتبقى الجلسة مفتوحة على هذا الجهاز.",
+ "Bildirim gönder": "إرسال الإشعارات",
+ "Bildirim izni verilmedi. Hatırlatmalar için Ayarlar'dan izin verebilirsin.": "لم يُمنح إذن الإشعارات. يمكنك السماح به من الإعدادات لتصلك التذكيرات.",
+ "Bildirim için bir saat seç.": "اختر وقتًا لتصلك الإشعارات.",
+ "Bildirimler": "الإشعارات",
+ "Hatırlatma saati": "وقت التذكير",
+ "Kapalıyken bildirim gelmez; seçili günler seride sayılmaya devam eder.": "عند الإيقاف لن تصلك إشعارات، وتبقى الأيام المختارة محسوبة في سلسلتك.",
+ "Kapatınca hiçbir rutin için hatırlatma gelmez; rutinlerdeki gün ve saat ayarları korunur.": "عند الإيقاف لن يرسل أي روتين تذكيرات، وتبقى الأيام والأوقات المحددة في روتيناتك كما هي.",
+ "Rutin hatırlatmaları": "تذكيرات الروتين",
+ "Rutin hatırlatmaları açıldı.": "تم تشغيل تذكيرات الروتين.",
+ "Rutin hatırlatmaları kapatıldı.": "تم إيقاف تذكيرات الروتين.",
+ "Rutin zamanı! Başlamaya hazır mısın?": "حان وقت الروتين! هل أنت مستعد للبدء؟",
+ "Rutin zamanı! Bugünkü hedefin: {goal}": "حان وقت الروتين! هدفك اليوم: {goal}",
+ "Seçili günlerde {time} için telefonuna bildirim gelir.": "في الأيام المختارة يصلك إشعار على هاتفك في الساعة {time}.",
+ "Tüm rutin hatırlatmaları kapatılmış; açana kadar bildirim gelmez.": "تذكيرات الروتين كلها متوقفة؛ لن تصلك إشعارات حتى تعيد تشغيلها."
 }

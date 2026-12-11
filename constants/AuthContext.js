@@ -11,6 +11,7 @@ import {
   removeAvatar as removeAvatarRequest,
   resendVerification as resendVerificationRequest,
   setAvatar as setAvatarRequest,
+  setPreferences as setPreferencesRequest,
   changePassword as changePasswordRequest,
   requestEmailChange as requestEmailChangeRequest,
   resendEmailChange as resendEmailChangeRequest,
@@ -20,6 +21,8 @@ import { getGoogleIdToken } from "../util/googleAuth";
 import { t } from "../util/i18n";
 import { SESSION_EXPIRED_EVENT, getSession, initSession, setSession as storeSession } from "../util/session";
 import { pomodoroStore } from "../util/pomodoroStore";
+import { routineReminders } from "../util/routineReminders";
+import { routineStore } from "../util/routineStore";
 
 const AuthContext = createContext(null);
 
@@ -37,6 +40,7 @@ export const AuthProvider = ({ children }) => {
       await storeSession(null);
       setSession(null);
       pomodoroStore.ownerChanged();
+      routineReminders.clear().then(() => routineStore.load());
     });
     return () => sub.remove();
   }, []);
@@ -45,6 +49,8 @@ export const AuthProvider = ({ children }) => {
     await storeSession(nextSession);
     setSession(getSession());
     pomodoroStore.ownerChanged();
+    // Önceki hesabın hatırlatmaları silinir; yeni hesabın (ya da misafirin) rutinleri yüklenince yeniden kurulur.
+    routineReminders.clear().then(() => routineStore.load());
   }, []);
 
   const login = useCallback(async (payload) => {
@@ -138,7 +144,11 @@ export const AuthProvider = ({ children }) => {
   const refreshUser = useCallback(async () => {
     if (!getSession()?.token) return;
     const result = await fetchMe();
-    if (result?.success && result.data?.user && String(result.data.user.id) === String(getSession()?.user?.id)) await patchUser(result.data.user);
+    if (!(result?.success && result.data?.user && String(result.data.user.id) === String(getSession()?.user?.id))) return;
+    const before = getSession()?.user?.routineReminders;
+    await patchUser(result.data.user);
+    // Genel hatırlatma ayarı başka cihazda (ör. web profil) değiştiyse bildirimler yeniden düzenlenir.
+    if (before !== result.data.user.routineReminders) routineStore.load();
   }, [patchUser]);
 
   const setAvatar = useCallback(async (base64) => {
@@ -185,6 +195,19 @@ export const AuthProvider = ({ children }) => {
     return result;
   }, [patchUser]);
 
+  // Rutin hatırlatmalarının genel ayarı: hesapta sunucuya yazılır (web profildeki düğmeyle aynı), misafirde bu cihazda.
+  const setRoutineReminders = useCallback(async (on) => {
+    if (getSession()?.user?.id) {
+      const result = await setPreferencesRequest({ routineReminders: on });
+      if (!result?.success) return result;
+      await patchUser({ routineReminders: !!result.data?.routineReminders });
+    } else {
+      await routineReminders.setGuestOn(on);
+    }
+    await routineStore.load();
+    return { success: true };
+  }, [patchUser]);
+
   // Uygulamaya dönünce (ör. e-postadaki doğrulama bağlantısından sonra) bilgiler tazelenir.
   useEffect(() => {
     if (!session?.token) return undefined;
@@ -213,7 +236,8 @@ export const AuthProvider = ({ children }) => {
     requestEmailChange,
     resendEmailChange,
     cancelEmailChange,
-  }), [isReady, isBusy, session, login, loginWithGoogle, register, logout, requestPasswordReset, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification, changePassword, requestEmailChange, resendEmailChange, cancelEmailChange]);
+    setRoutineReminders,
+  }), [isReady, isBusy, session, login, loginWithGoogle, register, logout, requestPasswordReset, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification, changePassword, requestEmailChange, resendEmailChange, cancelEmailChange, setRoutineReminders]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
