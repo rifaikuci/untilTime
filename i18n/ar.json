@@ -1458,10 +1458,6 @@
  "Bu sürümde neler var": "ما الجديد في هذا الإصدار",
  "Güncelle": "تحديث",
  "Sonra": "لاحقًا",
- "Uygulama bilgisi": "معلومات التطبيق",
- "Sürüm": "الإصدار",
- "Platform": "المنصة",
- "Güncel sürümü kullanıyorsun.": "أنت تستخدم أحدث إصدار.",
- "Uygulama güncel.": "التطبيق محدّث.",
- "Yeni sürüm var: {version}": "يتوفر إصدار جديد: {version}"
+ "Yeni sürüm var: {version}": "يتوفر إصدار جديد: {version}",
+ "Sürüm {version}": "الإصدار {version}"
 }

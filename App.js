@@ -80,6 +80,9 @@ const Tabs = () => {
   );
 };
 
+// Dil değişince ekranlar yeni dilde yeniden kurulur (key={lang}); bulunulan sekme ve sayfa korunur.
+let navState;
+
 const AppNavigator = () => {
   const { colors, isDark } = useTheme();
   const { isReady } = useAuth();
@@ -91,7 +94,7 @@ const AppNavigator = () => {
 
   const fonts = Object.fromEntries([["regular", FONT.regular], ["medium", FONT.medium], ["bold", FONT.semibold], ["heavy", FONT.semibold]].map(([k, fontFamily]) => [k, { fontFamily, fontWeight: "400" }]));
   return (
-    <NavigationContainer key={lang} ref={navigationRef} onReady={onNavReady} theme={{ dark: isDark, fonts, colors: { primary: colors.primary, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, notification: colors.primary } }}>
+    <NavigationContainer key={lang} ref={navigationRef} initialState={navState} onStateChange={(state) => { navState = state; }} onReady={onNavReady} theme={{ dark: isDark, fonts, colors: { primary: colors.primary, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, notification: colors.primary } }}>
       <Stack.Navigator screenOptions={{ headerShown: false, cardStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="Root" component={Tabs} />
         <Stack.Screen name="RoutineDetail" component={RoutineDetail} />
@@ -133,8 +136,12 @@ const openRoutineFromReminder = (notification) => {
   if (navigationRef.isReady()) navigationRef.navigate("RoutineDetail", { id });
   else pendingRoutineId = id;
 };
+// Uygulamayı açan bildirim yalnızca ilk kurulumda işlenir (dil değişince gezinme yeniden kurulur).
+let initialHandled = false;
 const onNavReady = async () => {
-  if (!pendingRoutineId && !pendingTasks && !pendingCountdown) {
+  const first = !initialHandled;
+  initialHandled = true;
+  if (first && !pendingRoutineId && !pendingTasks && !pendingCountdown) {
     const initial = await notifee.getInitialNotification().catch(() => null);
     if (initial) openRoutineFromReminder(initial.notification);
   }

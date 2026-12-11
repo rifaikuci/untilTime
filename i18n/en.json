@@ -1346,10 +1346,6 @@
  "Bu sürümde neler var": "What's new in this version",
  "Güncelle": "Update",
  "Sonra": "Later",
- "Uygulama bilgisi": "App info",
- "Sürüm": "Version",
- "Platform": "Platform",
- "Güncel sürümü kullanıyorsun.": "You're on the latest version.",
- "Uygulama güncel.": "The app is up to date.",
- "Yeni sürüm var: {version}": "New version available: {version}"
+ "Yeni sürüm var: {version}": "New version available: {version}",
+ "Sürüm {version}": "Version {version}"
 }

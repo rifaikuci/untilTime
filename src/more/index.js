@@ -9,7 +9,7 @@ import { useAuth } from "../../constants/AuthContext";
 import { LANGS, getLang, setLang, t } from "../../util/i18n";
 import { CONTACT_EMAIL, openMail } from "../../util/mail";
 import { appConfig } from "../../util/appConfig";
-import { appUpdate, currentBuild, useAppUpdate } from "../../util/appUpdate";
+import { appUpdate, useAppUpdate } from "../../util/appUpdate";
 import { routineReminders } from "../../util/routineReminders";
 import { taskReminderPrefs } from "../../util/taskReminders";
 import { countdownReminders } from "../../util/countdownReminders";
@@ -156,29 +156,6 @@ const More = ({ navigation }) => {
             </Pressable>
           ))}
         </Card> : null}
-        <Card title={t("Uygulama bilgisi")} icon="information-outline">
-          {[[t("Sürüm"), `${update.version} (${currentBuild()})`], [t("Platform"), appUpdate.platform === "ios" ? "iOS" : "Android"]].map(([k, v]) => (
-            <View key={k} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 6 }}>
-              <T c="text2" s={14.5}>{k}</T><T w="medium" s={14.5} style={{ writingDirection: "ltr" }}>{v}</T>
-            </View>
-          ))}
-          <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 10 }} />
-          {update.status === "none" ? (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Icon name="check-circle-outline" size={20} color={colors.primary} />
-              <T s={14.5}>{update.latest ? t("Güncel sürümü kullanıyorsun.") : t("Uygulama güncel.")}</T>
-            </View>
-          ) : (
-            <View style={{ gap: 10 }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                <Icon name="rocket-launch-outline" size={20} color={colors.primary} />
-                <T w="medium" s={14.5} style={{ flex: 1 }}>{t("Yeni sürüm var: {version}", { version: update.latest })}</T>
-              </View>
-              {update.notes.length ? <View style={{ gap: 4 }}>{update.notes.map((n, i) => <T key={i} s={13} c="text2" style={{ lineHeight: 19 }}>{`•  ${n}`}</T>)}</View> : null}
-              <Btn label={t("Güncelle")} onPress={appUpdate.open} disabled={!update.url} />
-            </View>
-          )}
-        </Card>
         <Card title={t("Tema")} icon="theme-light-dark">
           <View style={{ flexDirection: "row", gap: 8 }}>{MODES.map(([k, l]) => <Chip key={k} active={mode === k} onPress={() => setMode(k)}>{t(l)}</Chip>)}</View>
         </Card>
@@ -198,6 +175,15 @@ const More = ({ navigation }) => {
         <Card title={t("Dil")} icon="translate">
           <View style={{ flexDirection: "row", gap: 8 }}>{LANGS.map(([k, l]) => <Chip key={k} active={getLang() === k} onPress={() => setLang(k)}>{l}</Chip>)}</View>
         </Card>
+        {/* Sürüm bilgisi: sade bir satır; yeni sürüm varsa (yönetim → Uygulama) güncelleme bağlantısı. */}
+        <View style={{ alignItems: "center", gap: 6, paddingTop: 4 }}>
+          <T s={12.5} c="text3" style={{ writingDirection: "ltr" }}>{t("Sürüm {version}", { version: update.version })}</T>
+          {update.status !== "none" ? (
+            <Pressable onPress={appUpdate.open} disabled={!update.url} accessibilityRole="button" hitSlop={8}>
+              <T w="medium" s={13} color={colors.primary}>{t("Yeni sürüm var: {version}", { version: update.latest })}{update.url ? ` · ${t("Güncelle")}` : ""}</T>
+            </Pressable>
+          ) : null}
+        </View>
       </ScrollView>
       <TabsEditor visible={editTabs} onClose={() => setEditTabs(false)} />
     </SafeAreaView>
