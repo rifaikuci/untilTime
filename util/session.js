@@ -8,7 +8,10 @@ import { getLang } from "./i18n";
 export const AUTH_SESSION_KEY = "@untiltime/auth_session";
 export const SESSION_EXPIRED_EVENT = "sessionExpired";
 const EPOCH_KEY = "@untiltime/api_epoch";
-const EPOCH = "2026-11-own-api";
+// Sunucu adresi değişince (örn. yerel API → canlı) eski oturum, kuyruk ve önbellek bir kez temizlenir.
+const EPOCH = `2026-11-own-api|${API_BASE}`;
+// Hesaba bağlı önbellekler (görev, alışkanlık, rutin, geri sayım, istatistik, motivasyon...).
+const OWNER_CACHE = /^@untiltime\/(tasks|habits|routines|countdowns|countdown_selected|stats|daily|mv_hidden)_/;
 
 let session = null;
 let deviceKey = "";
@@ -25,9 +28,10 @@ export const initSession = () => {
     try {
       // Eski API'ye ait oturum, kuyruk ve sayaçlar yeni API'de başka kayıtlara denk gelebilir: bir kez temizlenir.
       if ((await AsyncStorage.getItem(EPOCH_KEY)) !== EPOCH) {
+        const cached = (await AsyncStorage.getAllKeys()).filter((k) => OWNER_CACHE.test(k));
         await AsyncStorage.multiRemove([
           AUTH_SESSION_KEY, "@untiltime/pending_actions", "@untiltime/pomodoro_state",
-          "@untiltime/active_timers", "@untiltime/backend_device_id",
+          "@untiltime/active_timers", "@untiltime/backend_device_id", "@untiltime/queue_refs", ...cached,
         ]);
         await AsyncStorage.setItem(EPOCH_KEY, EPOCH);
       }
