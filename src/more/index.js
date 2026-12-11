@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import { Linking, Pressable, ScrollView, Switch, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Btn, Card, Chip, Icon, T, TopBar } from "../../components/ui";
@@ -6,7 +7,8 @@ import Avatar from "../../components/ui/Avatar";
 import { ACCENTS, useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
 import { LANGS, getLang, setLang, t } from "../../util/i18n";
-import { openMail } from "../../util/mail";
+import { CONTACT_EMAIL, openMail } from "../../util/mail";
+import { appConfig } from "../../util/appConfig";
 import { routineReminders } from "../../util/routineReminders";
 import { taskReminderPrefs } from "../../util/taskReminders";
 import { countdownReminders } from "../../util/countdownReminders";
@@ -16,7 +18,16 @@ import { PAGES as NAV_PAGES, PAGE_KEYS, goTo, useTabs } from "../../util/navTabs
 import TabsEditor from "./TabsEditor";
 
 // Dış bağlantılar: e-posta yazma ekranını (util/mail.js) ya da tarayıcıyı açar.
-const LINKS = [["email-outline", "İletişim", "info@untiltime.app", "mailto"], ["web", "Web sitesi", "https://untiltime.app/", "https://untiltime.app/"]];
+// Bağlantılar yönetim panelinden gelir (getAppConfig → links). Sunucu hiç göndermediyse (eski sunucu, ilk açılış çevrimdışı) bu liste.
+const DEFAULT_LINKS = [
+  { type: "email", label: "İletişim", value: CONTACT_EMAIL, url: `mailto:${CONTACT_EMAIL}`, icon: "email-outline" },
+  { type: "website", label: "Web sitesi", value: "untiltime.app", url: "https://untiltime.app/", icon: "web" },
+];
+// Yalnızca https ve e-posta açılır; ikon bu sürümde yoksa genel link ikonu.
+const safeLinks = (list) => (Array.isArray(list) ? list : DEFAULT_LINKS)
+  .filter((l) => l && typeof l.url === "string" && /^(https:\/\/|mailto:)/i.test(l.url))
+  .map((l) => ({ ...l, icon: l.icon && Icon.hasIcon?.(l.icon) ? l.icon : "link-variant", label: l.custom ? l.label : t(l.label || "Bağlantı"), value: l.value || l.url }));
+const openLink = (l) => (/^mailto:/i.test(l.url) ? openMail(l.url.slice(7).split("?")[0]) : Linking.openURL(l.url).catch(() => {}));
 const MODES = [["light", "Açık"], ["dark", "Koyu"], ["system", "Sistem"]];
 
 const More = ({ navigation }) => {
@@ -44,6 +55,15 @@ const More = ({ navigation }) => {
     if (!isAuthenticated) refreshGuest();
     toast(okText);
   };
+  const [links, setLinks] = useState(null);
+  // Sayfa her açıldığında: önce saklı liste, sonra (10 dakikadan eskiyse) sunucudaki.
+  useFocusEffect(useCallback(() => {
+    let live = true;
+    appConfig.cached().then((c) => { if (live) setLinks(c.links); });
+    appConfig.get().then((c) => { if (live) setLinks(c.links); });
+    return () => { live = false; };
+  }, []));
+  const shownLinks = safeLinks(links);
   const name = user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : t("Misafir");
   const tabs = useTabs();
   const [editTabs, setEditTabs] = useState(false);
@@ -123,16 +143,16 @@ const More = ({ navigation }) => {
               onValueChange={(on) => savePrefs({ countdownReminders: on }, on ? t("Geri sayım hatırlatması açıldı.") : t("Geri sayım hatırlatması kapatıldı."))} />
           </View>
         </Card>
-        <Card title={t("Bağlantılar")} icon="link-variant" style={{ paddingBottom: 8 }}>
-          {LINKS.map(([icon, label, value, url]) => (
-            <Pressable key={url} onPress={() => (url === "mailto" ? openMail() : Linking.openURL(url).catch(() => {}))} accessibilityRole="link" accessibilityLabel={`${t(label)}: ${value}`}
+        {shownLinks.length ? <Card title={t("Bağlantılar")} icon="link-variant" style={{ paddingBottom: 8 }}>
+          {shownLinks.map((l) => (
+            <Pressable key={`${l.type}|${l.url}`} onPress={() => openLink(l)} accessibilityRole="link" accessibilityLabel={`${l.label}: ${l.value}`}
               style={({ pressed }) => ({ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 10, paddingHorizontal: 4, borderRadius: 14, backgroundColor: pressed ? colors.surface2 : "transparent" })}>
-              <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface2 }}><Icon name={icon} size={21} color={colors.primary} /></View>
-              <View style={{ flex: 1 }}><T w="medium" s={15.5}>{t(label)}</T><T s={13} c="text2">{value}</T></View>
+              <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface2 }}><Icon name={l.icon} size={21} color={colors.primary} /></View>
+              <View style={{ flex: 1 }}><T w="medium" s={15.5}>{l.label}</T><T s={13} c="text2" numberOfLines={1}>{l.value}</T></View>
               <Icon name="open-in-new" size={19} color={colors.text3} />
             </Pressable>
           ))}
-        </Card>
+        </Card> : null}
         <Card title={t("Tema")} icon="theme-light-dark">
           <View style={{ flexDirection: "row", gap: 8 }}>{MODES.map(([k, l]) => <Chip key={k} active={mode === k} onPress={() => setMode(k)}>{t(l)}</Chip>)}</View>
         </Card>
