@@ -93,7 +93,9 @@ export const syncPendingData = () => {
         if (!action) break;
         try {
           const response = await webClient.post("", { method: action.method, ...(await resolveRefs(action.payload)) });
-          if (action.ref && response?.data?.success && response.data.data?.id) await rememberRef(action.ref, Number(response.data.data.id));
+          // Yeni kaydın kimliği: data.id (görev, alışkanlık, geri sayım) ya da routineId (rutin).
+          const newId = Number(response?.data?.data?.id || response?.data?.routineId);
+          if (action.ref && response?.data?.success && newId) await rememberRef(action.ref, newId);
           if (response?.data?.success === false && !isAlreadyAppliedResponse(response.data)) {
             console.warn("Pending action reddedildi, atlanıyor:", action.method, response.data);
           }

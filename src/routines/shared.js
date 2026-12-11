@@ -29,8 +29,8 @@ export const PlayBtn = ({ routine, busy, size = 56 }) => {
   const c = colorOf(routine);
   const on = routine.active;
   return (
-    <Pressable onPress={() => routineStore.toggle(routine.id)} disabled={busy || routine.local} accessibilityRole="button" accessibilityLabel={t(on ? "Durdur: {title}" : "Başlat: {title}", { title: routine.title })}
-      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.surface : c, borderWidth: on ? 2 : 0, borderColor: c, opacity: routine.local ? 0.4 : 1, transform: [{ scale: pressed ? 0.94 : 1 }], shadowColor: c, shadowOpacity: on ? 0 : 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: on ? 0 : 4 })}>
+    <Pressable onPress={() => routineStore.toggle(routine.id)} disabled={busy} accessibilityRole="button" accessibilityLabel={t(on ? "Durdur: {title}" : "Başlat: {title}", { title: routine.title })}
+      style={({ pressed }) => ({ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: on ? colors.surface : c, borderWidth: on ? 2 : 0, borderColor: c, opacity: 1, transform: [{ scale: pressed ? 0.94 : 1 }], shadowColor: c, shadowOpacity: on ? 0 : 0.4, shadowRadius: 10, shadowOffset: { width: 0, height: 6 }, elevation: on ? 0 : 4 })}>
       {busy ? <ActivityIndicator color={on ? c : "#fff"} /> : <Icon name={on ? "stop" : "play"} size={size * 0.5} color={on ? c : "#fff"} />}
     </Pressable>
   );

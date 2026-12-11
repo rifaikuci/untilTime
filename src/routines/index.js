@@ -33,14 +33,14 @@ const Card = React.memo(({ r, busy, onOpen, onMenu }) => {
               </View>
             </View>
           </Pressable>
-          {r.local ? null : <Pressable onPress={onMenu} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("{title} seçenekleri", { title: r.title })} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}><Icon name="dots-vertical" size={22} color={colors.text3} /></Pressable>}
+          <Pressable onPress={onMenu} hitSlop={8} accessibilityRole="button" accessibilityLabel={t("{title} seçenekleri", { title: r.title })} style={{ width: 34, height: 34, alignItems: "center", justifyContent: "center" }}><Icon name="dots-vertical" size={22} color={colors.text3} /></Pressable>
         </View>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
           <View style={{ flex: 1 }}>
             <T w="displayMedium" s={30} c={r.active ? "text" : "text3"} style={{ fontVariant: ["tabular-nums"], writingDirection: "ltr" }}>{clock(elapsed(r))}</T>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
               {r.active ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: c }} /> : null}
-              <T s={12.5} c="text2">{r.local ? t("Eşitlenmeyi bekliyor") : r.active ? t("Şu an çalışıyor") : t("Başlatmak için dokun")}</T>
+              <T s={12.5} c="text2">{r.active ? t("Şu an çalışıyor") : r.local ? t("Eşitlenmeyi bekliyor") : t("Başlatmak için dokun")}</T>
             </View>
           </View>
           <PlayBtn routine={r} busy={busy} />
@@ -107,7 +107,7 @@ const Routines = ({ navigation }) => {
       <Sheet visible={!!item} onClose={() => setMenu(null)} title={item ? `${item.emoji || "⏱️"}  ${item.title}` : ""}>
         {item ? (
           <View>
-            <MenuItem icon="chart-line" label={t("Detay ve geçmiş")} onPress={() => pick(() => navigation.navigate("RoutineDetail", { id: item.id }))} />
+            {item.local ? null : <MenuItem icon="chart-line" label={t("Detay ve geçmiş")} onPress={() => pick(() => navigation.navigate("RoutineDetail", { id: item.id }))} />}
             <MenuItem icon="pencil-outline" label={t("Düzenle")} onPress={() => pick(async () => setForm(await routineStore.full(item.id)))} />
             <MenuItem icon={item.isMainPage ? "home-minus-outline" : "home-plus-outline"} label={item.isMainPage ? t("Ana sayfadan kaldır") : t("Ana sayfaya ekle")} onPress={() => pick(() => routineStore.toggleMain(item.id))} />
             <MenuItem icon="trash-can-outline" danger label={t("Sil")} onPress={() => pick(() => confirmDelete(item))} />
