@@ -46,6 +46,18 @@ const Goal = ({ r, todaySeconds, color }) => {
   );
 };
 
+// Rekor kartı (web rutin-detay ile aynı): tamamlanmış en uzun oturum; çalışan oturum onu geçerse canlı "Yeni rekor!".
+const RECORD = "#F59E0B";
+const Record = ({ r, stats }) => {
+  if (!stats) return <Stat full icon="trophy" color={RECORD} value="–" label={t("Rekor oturum")} />;
+  const secs = Number(stats.longestSessionSeconds) || 0;
+  const now = elapsed(r);
+  if (r.active && now > secs) return <Stat full glow icon="trophy" color={RECORD} value={duration(now)} label={t("Rekor oturum")} sub={secs ? t("Yeni rekor!") : t("İlk rekorun yolda!")} />;
+  if (!secs) return <Stat full icon="trophy" color={RECORD} value="–" label={t("Rekor oturum")} sub={t("Henüz oturum yok")} />;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(stats.longestSessionAt || ""));
+  return <Stat full icon="trophy" color={RECORD} value={duration(secs)} label={t("Rekor oturum")} sub={m ? `${Number(m[3])} ${t(MONTHS[Number(m[2]) - 1])} ${m[1]}` : null} />;
+};
+
 const RoutineDetail = ({ navigation, route }) => {
   const { colors } = useTheme();
   const { routines, pending } = useRoutines();
@@ -132,6 +144,7 @@ const RoutineDetail = ({ navigation, route }) => {
           <Stat icon="fire" color={colors.flame} value={stats ? t("{n} gün", { n: Number(stats.streakDays) || 0 }) : "–"} label={t("Güncel seri")} sub={stats ? t("En uzun: {days}", { days: t("{n} gün", { n: Math.max(Number(stats.streakDays) || 0, Number(stats.bestStreakDays) || 0) }) }) : null} />
           <Stat icon="play-box-multiple-outline" color={c} value={stats ? Number(stats.sessionCount) || 0 : "–"} label={t("Oturum")} />
           <Stat icon="calendar-check-outline" color={c} value={stats ? `${Number(stats.last7DayCount) || 0}/7` : "–"} label={t("Son 7 günde aktif gün")} />
+          <Record r={r} stats={stats} />
         </View>
 
         <Card title={t("Çalışma süresi")} icon="chart-bar" right={<T w="semibold" s={14}>{duration(times.total)}</T>}>

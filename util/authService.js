@@ -61,6 +61,12 @@ export const setAvatar = (image) => request("authSetAvatar", { image }, t("Foto�
 export const removeAvatar = () => request("authRemoveAvatar", {}, t("Bir hata oluştu, lütfen tekrar deneyin."));
 export const resendVerification = () => request("authResendVerification", {}, t("E-posta şu an gönderilemedi. Lütfen biraz sonra tekrar dene."));
 
+// Şifre ve e-posta değiştirme (web profil ile aynı API). E-posta, yeni adrese giden bağlantı açılınca değişir.
+export const changePassword = (currentPassword, newPassword) => request("authChangePassword", { currentPassword, newPassword }, t("Şifre kaydedilemedi."));
+export const requestEmailChange = (newEmail, currentPassword) => request("authRequestEmailChange", { newEmail, currentPassword }, t("Bir hata oluştu, lütfen tekrar deneyin."));
+export const resendEmailChange = () => request("authResendEmailChange", {}, t("Bir hata oluştu, lütfen tekrar deneyin."));
+export const cancelEmailChange = () => request("authCancelEmailChange", {}, t("Bir hata oluştu, lütfen tekrar deneyin."));
+
 export const logoutUser = async () => {
   try { await callBackend("authLogout", {}); } catch (error) { /* bağlantı yoksa yalnızca bu cihazda kapanır */ }
 };

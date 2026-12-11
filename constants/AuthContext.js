@@ -11,6 +11,10 @@ import {
   removeAvatar as removeAvatarRequest,
   resendVerification as resendVerificationRequest,
   setAvatar as setAvatarRequest,
+  changePassword as changePasswordRequest,
+  requestEmailChange as requestEmailChangeRequest,
+  resendEmailChange as resendEmailChangeRequest,
+  cancelEmailChange as cancelEmailChangeRequest,
 } from "../util/authService";
 import { getGoogleIdToken } from "../util/googleAuth";
 import { t } from "../util/i18n";
@@ -155,6 +159,32 @@ export const AuthProvider = ({ children }) => {
     return result;
   }, [patchUser]);
 
+  // Şifre değişince bu oturum açık kalır, diğer cihazlardakiler kapanır (sunucu).
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    const result = await changePasswordRequest(currentPassword, newPassword);
+    if (result?.success) await patchUser({ hasPassword: true });
+    return result;
+  }, [patchUser]);
+
+  // Yeni adrese onay bağlantısı gider; bağlantı açılana kadar hesap eski adresle çalışır (pendingEmail).
+  const requestEmailChange = useCallback(async (newEmail, currentPassword) => {
+    const result = await requestEmailChangeRequest(newEmail, currentPassword);
+    if (result?.success) await patchUser({ pendingEmail: result.data?.pendingEmail || newEmail });
+    return result;
+  }, [patchUser]);
+
+  const resendEmailChange = useCallback(async () => {
+    const result = await resendEmailChangeRequest();
+    if (result?.code === "noPending") await patchUser({ pendingEmail: null });
+    return result;
+  }, [patchUser]);
+
+  const cancelEmailChange = useCallback(async () => {
+    const result = await cancelEmailChangeRequest();
+    if (result?.success) await patchUser({ pendingEmail: null });
+    return result;
+  }, [patchUser]);
+
   // Uygulamaya dönünce (ör. e-postadaki doğrulama bağlantısından sonra) bilgiler tazelenir.
   useEffect(() => {
     if (!session?.token) return undefined;
@@ -179,7 +209,11 @@ export const AuthProvider = ({ children }) => {
     setAvatar,
     removeAvatar,
     resendVerification,
-  }), [isReady, isBusy, session, login, loginWithGoogle, register, logout, requestPasswordReset, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification]);
+    changePassword,
+    requestEmailChange,
+    resendEmailChange,
+    cancelEmailChange,
+  }), [isReady, isBusy, session, login, loginWithGoogle, register, logout, requestPasswordReset, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification, changePassword, requestEmailChange, resendEmailChange, cancelEmailChange]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

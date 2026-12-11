@@ -1,10 +1,11 @@
-import React, { useCallback, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ActionSheetIOS, ActivityIndicator, Alert, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import ImagePicker from "react-native-image-crop-picker";
 import { Btn, Card, Icon, T } from "../../components/ui";
 import Avatar from "../../components/ui/Avatar";
+import AuthInput from "../../components/ui/AuthInput";
 import PageHead from "../../components/ui/PageHead";
 import { Input, Sheet, alpha } from "../../components/ui/extra";
 import { useTheme } from "../../constants/ThemeContext";
@@ -12,6 +13,7 @@ import { useAuth } from "../../constants/AuthContext";
 import { MONTHS_LONG } from "../../util/format";
 import { toast } from "../../util/toast";
 import { t } from "../../util/i18n";
+import { isStrongPassword, isValidEmail } from "../../util/validation";
 
 // Profil (web /profil ile aynı bölümler): fotoğraf, e-posta doğrulama, giriş yöntemleri, çıkış ve hesap silme.
 const pickOptions = () => ({ width: 512, height: 512, cropping: true, cropperCircleOverlay: true, includeBase64: true, mediaType: "photo", forceJpg: true, compressImageQuality: 0.85,
@@ -38,7 +40,7 @@ const Method = ({ icon, title, state, ok, action }) => {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 }}>
       <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: colors.surface2 }}><Icon name={icon} size={20} color={colors.text2} /></View>
       <View style={{ flex: 1 }}><T w="medium" s={15}>{title}</T><T s={12.5} c="text2">{state}</T></View>
-      {ok ? <Icon name="check-circle" size={20} color={colors.success} /> : action}
+      {action || (ok ? <Icon name="check-circle" size={20} color={colors.success} /> : null)}
     </View>
   );
 };
@@ -52,11 +54,146 @@ const Small = ({ label, onPress, disabled, danger }) => {
   );
 };
 
+// Yeni şifre kuralları (web profil ile aynı); yazdıkça işaretlenir.
+const RULES = [
+  ["En az 8 karakter", (v) => v.length >= 8],
+  ["Büyük harf", (v) => /[A-Z]/.test(v)],
+  ["Küçük harf", (v) => /[a-z]/.test(v)],
+  ["Rakam", (v) => /\d/.test(v)],
+  ["Özel karakter", (v) => /[^A-Za-z\d]/.test(v)],
+];
+const Rules = ({ value }) => {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
+      {RULES.map(([label, ok]) => {
+        const on = ok(value);
+        return (
+          <View key={label} style={{ flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999, backgroundColor: on ? alpha(colors.success, 0.12) : colors.surface2 }}>
+            <Icon name={on ? "check" : "circle-small"} size={14} color={on ? colors.success : colors.text3} /><T s={12} color={on ? colors.success : colors.text2}>{t(label)}</T>
+          </View>
+        );
+      })}
+    </View>
+  );
+};
+
+const Label = ({ children }) => <T w="medium" s={13.5} c="text2" style={{ marginBottom: 7 }}>{children}</T>;
+
+const FormAlert = ({ text }) => {
+  const { colors } = useTheme();
+  if (!text) return null;
+  return (
+    <View style={{ flexDirection: "row", gap: 8, padding: 12, borderRadius: 14, backgroundColor: alpha(colors.danger, 0.1) }} accessibilityRole="alert">
+      <Icon name="alert-circle-outline" size={18} color={colors.danger} /><T s={13.5} color={colors.danger} style={{ flex: 1, lineHeight: 19 }}>{text}</T>
+    </View>
+  );
+};
+
+// Şifre değiştirme: mevcut şifre + yeni şifre (iki kez). Bu cihaz açık kalır, diğer oturumlar kapanır.
+const PasswordSheet = ({ visible, onClose }) => {
+  const { changePassword } = useAuth();
+  const [f, setF] = useState({ current: "", next: "", next2: "" });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const r2 = useRef(null);
+  const r3 = useRef(null);
+  useEffect(() => { if (visible) { setF({ current: "", next: "", next2: "" }); setErr(""); } }, [visible]);
+  const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
+
+  const submit = async () => {
+    const msg = !f.current ? t("Mevcut şifreni yaz.")
+      : !isStrongPassword(f.next) ? t("Şifre en az 8 karakter olmalı; büyük harf, küçük harf, rakam ve özel karakter içermeli.")
+      : f.next !== f.next2 ? t("Şifreler eşleşmiyor.")
+      : f.next === f.current ? t("Yeni şifren mevcut şifrenden farklı olmalı.") : "";
+    if (msg) { setErr(msg); return; }
+    setBusy(true);
+    const res = await changePassword(f.current, f.next);
+    setBusy(false);
+    if (!res?.success) {
+      setErr(res?.message || t("Şifre kaydedilemedi."));
+      if (res?.code === "wrongPassword") set("current")("");
+      return;
+    }
+    onClose();
+    toast(res.message || t("Şifren değiştirildi. Diğer cihazlardaki oturumların kapatıldı."), "ok", 5000);
+  };
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t("Şifreyi değiştir")}
+      footer={<><Btn kind="soft" style={{ flex: 1 }} label={t("Vazgeç")} onPress={onClose} /><Btn style={{ flex: 1 }} label={busy ? t("Kaydediliyor") : t("Şifreyi kaydet")} disabled={busy} onPress={submit} /></>}>
+      <FormAlert text={err} />
+      <View>
+        <Label>{t("Mevcut şifre")}</Label>
+        <AuthInput icon="lock-outline" secure value={f.current} onChangeText={set("current")} autoCapitalize="none" autoComplete="current-password" textContentType="password" returnKeyType="next" onSubmitEditing={() => r2.current?.focus()} />
+      </View>
+      <View>
+        <Label>{t("Yeni şifre")}</Label>
+        <AuthInput icon="lock-outline" secure inputRef={r2} value={f.next} onChangeText={set("next")} autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" returnKeyType="next" onSubmitEditing={() => r3.current?.focus()} />
+        <Rules value={f.next} />
+      </View>
+      <View>
+        <Label>{t("Yeni şifre (tekrar)")}</Label>
+        <AuthInput icon="lock-outline" secure inputRef={r3} value={f.next2} onChangeText={set("next2")} autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={submit} />
+      </View>
+      <T s={12.5} c="text3" style={{ lineHeight: 18 }}>{t("Şifren değişince diğer cihazlardaki oturumların kapanır; bu cihazda açık kalırsın.")}</T>
+    </Sheet>
+  );
+};
+
+// E-posta değiştirme: yeni adrese onay bağlantısı gider; şifresi olan hesapta mevcut şifre istenir.
+const EmailSheet = ({ visible, onClose, user }) => {
+  const { requestEmailChange } = useAuth();
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pwRef = useRef(null);
+  useEffect(() => { if (visible) { setEmail(""); setPw(""); setErr(""); } }, [visible]);
+
+  const submit = async () => {
+    const newEmail = email.trim();
+    if (!isValidEmail(newEmail)) { setErr(t("Geçerli bir e-posta adresi giriniz.")); return; }
+    if (user.hasPassword && !pw) { setErr(t("Mevcut şifreni yaz.")); return; }
+    setBusy(true);
+    const res = await requestEmailChange(newEmail, pw);
+    setBusy(false);
+    if (!res?.success) {
+      setErr(res?.message || t("Değiştirilemedi"));
+      if (res?.code === "wrongPassword") setPw("");
+      return;
+    }
+    onClose();
+    toast(res.message, "ok", 6000);
+  };
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title={t("E-posta adresini değiştir")}
+      footer={<><Btn kind="soft" style={{ flex: 1 }} label={t("Vazgeç")} onPress={onClose} /><Btn style={{ flex: 1 }} label={busy ? t("Gönderiliyor…") : t("Onay bağlantısı gönder")} disabled={busy} onPress={submit} /></>}>
+      <FormAlert text={err} />
+      <T s={14} c="text2">{t("Şu anki adresin:")} <T w="semibold" s={14}>{user.email}</T></T>
+      <View>
+        <Label>{t("Yeni e-posta adresi")}</Label>
+        <AuthInput icon="email-outline" value={email} onChangeText={setEmail} placeholder={t("ornek@mail.com")} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress"
+          returnKeyType={user.hasPassword ? "next" : "go"} onSubmitEditing={() => (user.hasPassword ? pwRef.current?.focus() : submit())} />
+      </View>
+      {user.hasPassword ? (
+        <View>
+          <Label>{t("Mevcut şifre")}</Label>
+          <AuthInput icon="lock-outline" secure inputRef={pwRef} value={pw} onChangeText={setPw} autoCapitalize="none" autoComplete="current-password" textContentType="password" returnKeyType="go" onSubmitEditing={submit} />
+        </View>
+      ) : null}
+      <T s={12.5} c="text3" style={{ lineHeight: 18 }}>{t("Yeni adresine bir onay bağlantısı göndereceğiz. Bağlantıyı açana kadar hesabın şu anki adresle çalışmaya devam eder.")}</T>
+    </Sheet>
+  );
+};
+
 const Profile = ({ navigation }) => {
   const { colors } = useTheme();
-  const { user, isAuthenticated, isBusy, logout, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification, requestPasswordReset } = useAuth();
+  const { user, isAuthenticated, isBusy, logout, deleteAccount, refreshUser, setAvatar, removeAvatar, resendVerification, requestPasswordReset, resendEmailChange, cancelEmailChange } = useAuth();
   const [photoBusy, setPhotoBusy] = useState(false);
-  const [sending, setSending] = useState(null); // "verify" | "password"
+  const [sending, setSending] = useState(null); // "verify" | "password" | "resendChange" | "cancelChange"
+  const [sheet, setSheet] = useState(null); // "password" | "email"
   const [deleting, setDeleting] = useState(false);
   const [confirm, setConfirm] = useState("");
 
@@ -118,6 +255,12 @@ const Profile = ({ navigation }) => {
     setSending(null);
     toast(res.success ? t("Şifre belirleme bağlantısını e-postana gönderdik.") : res.message, res.success ? "ok" : "err", 5000);
   };
+  const pendingAction = async (kind) => {
+    setSending(kind);
+    const res = kind === "resendChange" ? await resendEmailChange() : await cancelEmailChange();
+    setSending(null);
+    toast(res?.message || (res?.success ? "" : t("Bir hata oluştu, lütfen tekrar deneyin.")), res?.success ? "ok" : "err", 5000);
+  };
   const remove = async () => {
     const res = await deleteAccount(confirm.trim());
     if (!res?.success) { toast(res?.message || t("Hesap silinemedi."), "err"); return; }
@@ -157,6 +300,22 @@ const Profile = ({ navigation }) => {
                 <Btn kind="soft" label={sending === "verify" ? t("Gönderiliyor…") : t("Doğrulama e-postası gönder")} disabled={!!sending} onPress={sendVerify} />
               </>
             )}
+            <Small label={t("Değiştir")} onPress={() => setSheet("email")} />
+            {user.pendingEmail ? (
+              <View style={{ gap: 10, padding: 13, marginTop: 4, borderRadius: 14, backgroundColor: alpha(colors.primary, 0.08), borderWidth: 1, borderColor: alpha(colors.primary, 0.25) }}>
+                <View style={{ flexDirection: "row", gap: 10 }}>
+                  <Icon name="timer-sand" size={20} color={colors.primary} style={{ marginTop: 1 }} />
+                  <View style={{ flex: 1, gap: 3 }}>
+                    <T w="semibold" s={14}>{t("Onay bekleniyor")}</T>
+                    <T s={13} c="text2" style={{ lineHeight: 19 }}>{t("Yeni adresine ({email}) gönderdiğimiz bağlantıyı açınca e-posta adresin değişecek.", { email: user.pendingEmail })}</T>
+                  </View>
+                </View>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  <Small label={sending === "resendChange" ? t("Gönderiliyor…") : t("Yeniden gönder")} disabled={!!sending} onPress={() => pendingAction("resendChange")} />
+                  <Small label={t("İptal et")} disabled={!!sending} onPress={() => pendingAction("cancelChange")} />
+                </View>
+              </View>
+            ) : null}
           </View>
         </Card>
 
@@ -164,7 +323,8 @@ const Profile = ({ navigation }) => {
           <Card title={t("Giriş yöntemleri")} icon="shield-lock-outline">
             <Method icon="google" title="Google" state={user.google ? t("Bağlı") : t("Bağlı değil")} ok={!!user.google} />
             <Method icon="key-outline" title={t("E-posta ve şifre")} state={user.hasPassword ? t("Şifre belirlendi") : t("Şifre yok")} ok={!!user.hasPassword}
-              action={<Small label={sending === "password" ? t("Gönderiliyor…") : t("Şifre belirle")} disabled={!!sending} onPress={sendPassword} />} />
+              action={user.hasPassword ? <Small label={t("Şifreyi değiştir")} onPress={() => setSheet("password")} />
+                : <Small label={sending === "password" ? t("Gönderiliyor…") : t("Şifre belirle")} disabled={!!sending} onPress={sendPassword} />} />
           </Card>
         ) : null}
 
@@ -178,6 +338,9 @@ const Profile = ({ navigation }) => {
           </View>
         </Card>
       </ScrollView>
+
+      <PasswordSheet visible={sheet === "password"} onClose={() => setSheet(null)} />
+      <EmailSheet visible={sheet === "email"} onClose={() => setSheet(null)} user={user} />
 
       <Sheet visible={deleting} onClose={() => setDeleting(false)} title={t("Hesabın silinsin mi?")}
         footer={<><Btn kind="soft" label={t("Vazgeç")} onPress={() => setDeleting(false)} /><Pressable onPress={remove} disabled={!matches || isBusy} accessibilityRole="button"

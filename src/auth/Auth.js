@@ -1,11 +1,12 @@
 import React, { useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 import { Btn, Card, Icon, T } from "../../components/ui";
 import PageHead from "../../components/ui/PageHead";
+import AuthInput from "../../components/ui/AuthInput";
 import { Segmented, alpha } from "../../components/ui/extra";
-import { FONT, useTheme } from "../../constants/ThemeContext";
+import { useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
 import { t } from "../../util/i18n";
 import { toast } from "../../util/toast";
@@ -33,29 +34,6 @@ const GoogleLogo = ({ size = 20 }) => (
 );
 
 const Label = ({ children }) => <T w="medium" s={13.5} c="text2" style={{ marginBottom: 7 }}>{children}</T>;
-
-const AuthInput = ({ icon, secure, inputRef, ...props }) => {
-  const { colors } = useTheme();
-  const [show, setShow] = useState(false);
-  return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 9, minHeight: 50, paddingHorizontal: 13, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface2 }}>
-      {icon ? <Icon name={icon} size={19} color={colors.text3} /> : null}
-      <TextInput
-        ref={inputRef}
-        placeholderTextColor={colors.text3}
-        secureTextEntry={!!secure && !show}
-        autoCorrect={false}
-        {...props}
-        style={{ flex: 1, fontFamily: FONT.regular, fontSize: 15.5, color: colors.text, paddingVertical: 12, textAlign: "auto" }}
-      />
-      {secure ? (
-        <Pressable onPress={() => setShow((v) => !v)} hitSlop={10} accessibilityRole="button" accessibilityLabel={show ? t("Şifreyi gizle") : t("Şifreyi göster")}>
-          <Icon name={show ? "eye-off-outline" : "eye-outline"} size={20} color={colors.text2} />
-        </Pressable>
-      ) : null}
-    </View>
-  );
-};
 
 const Check = ({ checked, onToggle, children }) => {
   const { colors } = useTheme();

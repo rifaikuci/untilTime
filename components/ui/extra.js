@@ -39,14 +39,15 @@ export const Badges = ({ src, title = true }) => {
   );
 };
 
-export const Stat = ({ icon, color, value, label, sub }) => {
+// full: satırın tamamını kaplar; glow: kenarlık ve alt yazı color rengine boyanır (ör. canlı rekor).
+export const Stat = ({ icon, color, value, label, sub, full, glow }) => {
   const { colors } = useTheme();
   return (
-    <View style={{ width: "47%", flexGrow: 1, padding: 15, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: colors.border }}>
+    <View style={{ width: full ? "100%" : "47%", flexGrow: 1, padding: 15, borderRadius: 16, backgroundColor: colors.surface2, borderWidth: 1, borderColor: glow ? color : colors.border }}>
       <Icon name={icon} size={19} color={color} />
       <T w="displayMedium" s={24} style={{ marginTop: 6 }} numberOfLines={1} adjustsFontSizeToFit>{value}</T>
       <T w="medium" s={12.5} c="text2">{label}</T>
-      {sub ? <T s={12} c="text3">{sub}</T> : null}
+      {sub ? <T s={12} c={glow ? undefined : "text3"} color={glow ? color : undefined} w={glow ? "semibold" : undefined}>{sub}</T> : null}
     </View>
   );
 };
