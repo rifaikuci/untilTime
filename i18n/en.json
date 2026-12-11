@@ -1338,5 +1338,18 @@
  "Tüm geri sayım hatırlatmaları kapalı; Diğer → Bildirimler'den açabilirsin.": "All countdown reminders are off; you can turn them on in More → Notifications.",
  "12 saat kaldı!": "12 hours to go!",
  "Beklenen gün geldi, bugün!": "The day is here, it's today!",
- "Bağlantı": "Link"
+ "Bağlantı": "Link",
+ "Güncelleme gerekli": "Update required",
+ "Yeni sürüm hazır": "A new version is ready",
+ "untilTime'ı kullanmaya devam etmek için {version} sürümüne güncelle.": "Update to version {version} to keep using untilTime.",
+ "untilTime {version} mağazada. Şimdi güncelleyebilirsin.": "untilTime {version} is in the store. You can update now.",
+ "Bu sürümde neler var": "What's new in this version",
+ "Güncelle": "Update",
+ "Sonra": "Later",
+ "Uygulama bilgisi": "App info",
+ "Sürüm": "Version",
+ "Platform": "Platform",
+ "Güncel sürümü kullanıyorsun.": "You're on the latest version.",
+ "Uygulama güncel.": "The app is up to date.",
+ "Yeni sürüm var: {version}": "New version available: {version}"
 }

@@ -24,6 +24,8 @@ import Tasks from "./src/tasks";
 import { Icon } from "./components/ui";
 import { ToastHost } from "./components/ui/extra";
 import BadgeHost from "./components/ui/BadgeHost";
+import UpdateHost from "./components/ui/UpdateHost";
+import { appUpdate } from "./util/appUpdate";
 import ZenHost from "./src/zen/ZenHost";
 import AwakeHost from "./src/zen/AwakeHost";
 import TickHost from "./src/zen/TickHost";
@@ -169,6 +171,7 @@ const App = () => {
       routineStore.load();
       taskReminders.sync();
       countdownStore.load();
+      appUpdate.check();
     })();
     const unsubNet = NetInfo.addEventListener((s) => { if (s?.isConnected && s?.isInternetReachable !== false) syncPendingData().catch(() => {}); });
     const unsubApp = AppState.addEventListener("change", (s) => {
@@ -178,6 +181,7 @@ const App = () => {
       routineStore.load();
       taskReminders.sync();
       countdownStore.load();
+      appUpdate.check();
     });
     const unsubNotifee = notifee.onForegroundEvent(async (event) => {
       if (event.type === EventType.PRESS) openRoutineFromReminder(event.detail?.notification);
@@ -189,7 +193,7 @@ const App = () => {
 
   return (
     <SafeAreaProvider>
-      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /><TickHost /><AwakeHost /><BadgeHost /><ToastHost /></AuthProvider> : null}</ThemeProvider>
+      <ThemeProvider>{ready ? <AuthProvider><AppNavigator /><ZenHost /><TickHost /><AwakeHost /><BadgeHost /><ToastHost /><UpdateHost /></AuthProvider> : null}</ThemeProvider>
     </SafeAreaProvider>
   );
 };

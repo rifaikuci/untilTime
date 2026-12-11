@@ -1450,5 +1450,18 @@
  "Tüm geri sayım hatırlatmaları kapalı; Diğer → Bildirimler'den açabilirsin.": "جميع تذكيرات العدّ التنازلي متوقفة؛ يمكنك تشغيلها من المزيد ← الإشعارات.",
  "12 saat kaldı!": "بقيت 12 ساعة!",
  "Beklenen gün geldi, bugün!": "جاء اليوم المنتظر، إنه اليوم!",
- "Bağlantı": "رابط"
+ "Bağlantı": "رابط",
+ "Güncelleme gerekli": "التحديث مطلوب",
+ "Yeni sürüm hazır": "إصدار جديد جاهز",
+ "untilTime'ı kullanmaya devam etmek için {version} sürümüne güncelle.": "حدّث إلى الإصدار {version} لمتابعة استخدام untilTime.",
+ "untilTime {version} mağazada. Şimdi güncelleyebilirsin.": "‏untilTime {version} متاح في المتجر. يمكنك التحديث الآن.",
+ "Bu sürümde neler var": "ما الجديد في هذا الإصدار",
+ "Güncelle": "تحديث",
+ "Sonra": "لاحقًا",
+ "Uygulama bilgisi": "معلومات التطبيق",
+ "Sürüm": "الإصدار",
+ "Platform": "المنصة",
+ "Güncel sürümü kullanıyorsun.": "أنت تستخدم أحدث إصدار.",
+ "Uygulama güncel.": "التطبيق محدّث.",
+ "Yeni sürüm var: {version}": "يتوفر إصدار جديد: {version}"
 }

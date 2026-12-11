@@ -5,10 +5,11 @@ import { getLang } from "./i18n";
 // Uygulama geneli ayarlar (API: getAppConfig, yönetim panelinden değişir):
 //  reminderStyle: "fun" | "standard"
 //  messages: hatırlatma cümleleri, türe göre (routine, task_many, task_one, task_overdue, task_overdue_only), messagesLang dilinde
+//  release: { latest, force, url, notes } bu platformun en son sürümü (yönetim → Uygulama; bkz. appUpdate)
 //  links: Diğer → Bağlantılar kartı [{ type, label, custom, value, url, icon }] (yönetim → Bağlantılar); null: sunucu göndermedi
 // Son bilinen değer saklanır: çevrimdışıyken de hatırlatmalar son alınan tarz ve cümlelerle kurulur.
 const KEY = "@untiltime/app_config";
-const DEFAULTS = { reminderStyle: "fun", messages: null, messagesLang: null, links: null };
+const DEFAULTS = { reminderStyle: "fun", messages: null, messagesLang: null, links: null, release: null };
 const TTL = 10 * 60 * 1000;
 let config = null;
 let fetchedAt = 0;
