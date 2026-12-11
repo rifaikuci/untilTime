@@ -104,8 +104,8 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   const logout = useCallback(async () => {
-    // Çalışan tur bu hesabındır: oturum kapanmadan bitirilir.
-    await pomodoroStore.stop();
+    // Çalışan tur durdurulmaz (web ile aynı): hesabın canlı kaydında sürer, diğer cihazlar devam eder.
+    // Bu cihazdaki kopyası persistSession → ownerChanged ile sunucuya gönderilmeden silinir.
     await logoutUser();
     await persistSession(null);
   }, [persistSession]);
@@ -117,7 +117,7 @@ export const AuthProvider = ({ children }) => {
     try {
       const result = await deleteAccountRequest(confirmEmail);
       if (result?.success) {
-        await pomodoroStore.stop();
+        // Sunucu hesabın tüm kayıtlarını sildi; yerel tur ownerChanged ile temizlenir.
         await persistSession(null);
       }
       return result;

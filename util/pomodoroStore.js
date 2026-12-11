@@ -295,6 +295,9 @@ export const pomodoroStore = {
     if (state && state.owner !== getOwner()) { await commit(null, false); await syncNotification(); }
     selectedRoutineId = null;
     live.dirty = false;
+    // Hesap değişince eski sürüm numarası unutulur: aynı hesapla yeniden girişte sunucudaki tur (sürüm aynı kalmış
+    // olsa da) ilk yoklamada benimsenir. Yoksa yerel durum silinmişken sürüm "güncel" sayılır ve ekran 25:00'da kalır.
+    await AsyncStorage.removeItem(LIVE_KEY).catch(() => {});
     await readLiveVersion();
     emit();
     pollLive();
