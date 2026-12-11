@@ -14,8 +14,9 @@ import { routineText, weekKey } from "./reminderMessages";
 // Sınır: "bugün zaten çalıştın" diye o günün bildirimi atlanmaz (haftalık tekrar o günü bilemez).
 const CHANNEL_ID = "routine-reminders";
 const PREFIX = "routine-reminder-";
-// iOS bir uygulamaya en fazla 64 bekleyen bildirim verir; pomodoroya yer kalsın diye en yakın 50'si kurulur.
-const MAX = 50;
+// iOS bir uygulamaya en fazla 64 bekleyen bildirim verir. Pay: rutin 40 + görev 7 + geri sayım 5 = 52;
+// kalan 12 pomodoro bildirimlerine. En yakın 40'ı kurulur, gerisi yaklaştıkça (uygulama açılınca).
+const MAX = 40;
 const SIG_KEY = "@untiltime/routine_reminders_sig";
 // Misafirin (hesapsız) genel ayarı yalnızca bu cihazda; hesapta sunucuda (users.routineReminders).
 const GUEST_OFF_KEY = "@untiltime/routine_reminders_off";

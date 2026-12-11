@@ -1,3 +1,4 @@
+import { generateLocalId } from "./localId";
 import createWebClient from "../webClient";
 import { enqueueAction, getPendingQueueCount, isRetryableError, resolveRefs, syncPendingData } from "./syncService";
 import { t } from "./i18n";
@@ -18,7 +19,9 @@ export const post = async (method, payload = {}) => {
 // Yazma isteği. Sıra korunur: kuyrukta bekleyen varken yeni istek onu geçemez.
 // Ulaşılamazsa kuyruğa girer ve { success: true, queued: true } döner.
 // ref: çevrimdışı oluşturulan kaydın geçici kimliği (bkz. syncService).
-export const send = async (method, payload = {}, ref = undefined) => {
+// requestId: cevap yolda kaybolup istek kuyruktan yeniden gönderilirse sunucu işlemi tekrarlamaz (aynı kimlik gider).
+export const send = async (method, rawPayload = {}, ref = undefined) => {
+  const payload = rawPayload.requestId ? rawPayload : { ...rawPayload, requestId: generateLocalId() };
   if (await getPendingQueueCount()) await syncPendingData();
   if (!(await getPendingQueueCount())) {
     try {

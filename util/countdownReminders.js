@@ -12,7 +12,7 @@ import { getOwner, getSession } from "./session";
 const CHANNEL_ID = "countdown-reminders";
 const PREFIX = "countdown-reminder-";
 const BEFORE = 12 * 3600000;
-// iOS en fazla 64 bekleyen bildirim tutar (rutin 50 + görev 7); en yakın 5 geri sayım kurulur, gerisi yaklaşınca.
+// iOS en fazla 64 bekleyen bildirim tutar (rutin 40 + görev 7 + pomodoro); en yakın 5 geri sayım kurulur, gerisi yaklaşınca.
 const MAX = 5;
 const SIG_KEY = "@untiltime/countdown_reminders_sig";
 const GUEST_OFF_KEY = "@untiltime/countdown_reminders_off";
