@@ -1320,8 +1320,13 @@
  "Rutin hatırlatmaları": "Routine reminders",
  "Rutin hatırlatmaları açıldı.": "Routine reminders turned on.",
  "Rutin hatırlatmaları kapatıldı.": "Routine reminders turned off.",
- "Rutin zamanı! Başlamaya hazır mısın?": "Routine time! Ready to start?",
- "Rutin zamanı! Bugünkü hedefin: {goal}": "Routine time! Today's goal: {goal}",
  "Seçili günlerde {time} için telefonuna bildirim gelir.": "On the selected days you'll get a notification on your phone at {time}.",
- "Tüm rutin hatırlatmaları kapatılmış; açana kadar bildirim gelmez.": "All routine reminders are turned off; no notifications will arrive until you turn them back on."
+ "Tüm rutin hatırlatmaları kapatılmış; açana kadar bildirim gelmez.": "All routine reminders are turned off; no notifications will arrive until you turn them back on.",
+ "Görev hatırlatması": "Task reminder",
+ "Seçtiğin saatte o gün tiklenmemiş görevin varsa hatırlatır; geciken görevler de sayılır.": "At the time you choose, reminds you if you have unchecked tasks that day; overdue tasks count too.",
+ "Görev hatırlatma saati": "Task reminder time",
+ "Görev hatırlatması açıldı.": "Task reminder turned on.",
+ "Görev hatırlatması kapatıldı.": "Task reminder turned off.",
+ "Görev hatırlatma saati {time} olarak kaydedildi.": "Task reminder time saved as {time}.",
+ "Geçerli bir saat seç.": "Choose a valid time."
 }

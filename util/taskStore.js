@@ -5,6 +5,7 @@ import { addDays, isoDay } from "./format";
 import { generateLocalId } from "./localId";
 import { getOwner, initSession } from "./session";
 import { getPendingQueueCount, onRefResolved, resolveRefs, syncPendingData } from "./syncService";
+import { taskReminders } from "./taskReminders";
 import { toast } from "./toast";
 import { t } from "./i18n";
 
@@ -31,7 +32,8 @@ const persist = () => {
   const tasks = snap.tasks.filter((x) => !x.saving && (!x.done || x.date >= from));
   AsyncStorage.setItem(cacheKey(), JSON.stringify({ tasks, loaded: Object.fromEntries(Object.entries(snap.loaded).filter(([d]) => d >= from)) })).catch(() => {});
 };
-const setTasks = (tasks) => { version += 1; emit({ tasks }); persist(); };
+// Görev listesi değişince (ekleme, tikleme, silme) görev hatırlatması kısa süre sonra yeniden düzenlenir.
+const setTasks = (tasks) => { version += 1; emit({ tasks }); persist(); taskReminders.syncSoon(); };
 const patch = (id, changes) => setTasks(snap.tasks.map((x) => (x.id === id ? { ...x, ...changes } : x)));
 const find = (id) => snap.tasks.find((x) => x.id === id);
 
@@ -95,6 +97,7 @@ const load = async (date) => {
     (res.week || []).forEach((w) => { weeks[w.date] = { total: Number(w.total) || 0, done: Number(w.done) || 0 }; });
     emit({ tasks: [...keep, ...late, ...fresh], weeks, loaded: { ...snap.loaded, [date]: true }, error: null, ready: true });
     persist();
+    if (isToday) taskReminders.syncSoon();
   } catch (error) {
     if (mine === seq) emit({ error: error.message, ready: true });
   }
@@ -129,6 +132,7 @@ const update = async (id, changes, payload) => {
 const clean = (title) => String(title).trim().replace(/\s+/g, " ").slice(0, 200);
 
 export const taskStore = {
+  snapshot: () => snap,
   // Aylık takvimin gün sayıları (getTaskMonth). Sunucu bilmiyorsa ya da çevrimdışıysa yalnızca bilinen görevler sayılır.
   loadMonth: async (month) => {
     await initSession();

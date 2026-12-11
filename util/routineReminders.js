@@ -4,6 +4,8 @@ import notifee, { AndroidImportance, AndroidVisibility, AuthorizationStatus, Rep
 import { getOwner, getSession } from "./session";
 import { goal, isTruthy } from "./format";
 import { getLang, t } from "./i18n";
+import { appConfig } from "./appConfig";
+import { routineText, weekKey } from "./reminderMessages";
 
 // Rutin hatırlatmaları: rutinin seçili günlerinde, seçtiği saatte telefonun kendi kurduğu haftalık bildirim.
 // Ayarlar sunucuda (routines.reminderTime / reminderEnabled, hesabın genel ayarı users.routineReminders);
@@ -62,15 +64,17 @@ export const plan = (routines, now = new Date()) => {
     if (!validTime(r.reminderTime)) return;
     const days = [...new Set((Array.isArray(r.reminderDays) ? r.reminderDays : []).map(Number).filter((d) => d >= 0 && d <= 6))];
     const time = String(r.reminderTime).slice(0, 5);
-    days.forEach((day) => out.push({ key: `${PREFIX}${id}-${day}`, routineId: id, day, time, at: nextAt(day, time, now), title: r.title || "", emoji: r.emoji || "⏱️", goal: Number(r.dailyGoalMinutes) || 0 }));
+    const streak = Number(r.streakDays) || 0;
+    days.forEach((day) => out.push({ key: `${PREFIX}${id}-${day}`, routineId: id, day, time, at: nextAt(day, time, now), title: r.title || "", emoji: r.emoji || "⏱️", goal: Number(r.dailyGoalMinutes) || 0, streak: streak >= 2 ? streak : 0 }));
   });
   return out.sort((a, b) => a.at - b.at).slice(0, MAX);
 };
 
-const content = (p) => ({
+// Metin: yönetimden seçilen tarza göre (esprili havuz ya da düz metin); cümle her hafta değişir.
+const content = (p, style, name, week) => ({
   id: p.key,
   title: `${p.emoji} ${p.title}`.trim(),
-  body: p.goal ? t("Rutin zamanı! Bugünkü hedefin: {goal}", { goal: goal(p.goal) }) : t("Rutin zamanı! Başlamaya hazır mısın?"),
+  body: routineText(style, { rutin: p.title, ad: name || null, hedef: p.goal ? goal(p.goal) : null, seri: p.streak || null }, `${p.key}|${week}`),
   data: { kind: "routine-reminder", routineId: String(p.routineId) },
   android: { channelId: CHANNEL_ID, smallIcon: "ic_notification", visibility: AndroidVisibility.PUBLIC, pressAction: { id: "default" } },
   ios: { sound: "default" },
@@ -92,8 +96,12 @@ const doSync = async (routines) => {
   const settings = await notifee.getNotificationSettings().catch(() => null);
   if (want.length && settings && settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) { await cancelAll(); return; }
 
-  // Bir sonraki an her gün değişir; imzada yalnızca ayar (gün, saat, başlık, hedef) ve dil (bildirim metni) yer alır.
-  const sig = JSON.stringify([getOwner(), getLang(), want.map((p) => [p.key, p.time, p.title, p.emoji, p.goal])]);
+  // Bir sonraki an her gün değişir; imzada ayar (gün, saat, başlık, hedef, seri), dil, tarz, ad ve hafta yer alır
+  // (haftada bir, uygulama açılınca cümleler yenilenir).
+  const style = (await appConfig.get()).reminderStyle;
+  const name = String(getSession()?.user?.firstName || "").trim();
+  const week = weekKey();
+  const sig = JSON.stringify([getOwner(), getLang(), style, name, week, want.map((p) => [p.key, p.time, p.title, p.emoji, p.goal, p.streak])]);
   const have = await ourIds();
   const same = (await AsyncStorage.getItem(SIG_KEY).catch(() => null)) === sig && have.length === want.length && want.every((p) => have.includes(p.key));
   if (same) return;
@@ -104,7 +112,7 @@ const doSync = async (routines) => {
   await ensureChannel();
   for (const p of want) {
     try {
-      await notifee.createTriggerNotification(content(p), { type: TriggerType.TIMESTAMP, timestamp: p.at, repeatFrequency: RepeatFrequency.WEEKLY });
+      await notifee.createTriggerNotification(content(p, style, name, week), { type: TriggerType.TIMESTAMP, timestamp: p.at, repeatFrequency: RepeatFrequency.WEEKLY });
     } catch (error) {
       console.warn("Rutin hatırlatması kurulamadı:", error?.message);
     }

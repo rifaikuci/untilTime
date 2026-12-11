@@ -1432,8 +1432,13 @@
  "Rutin hatırlatmaları": "تذكيرات الروتين",
  "Rutin hatırlatmaları açıldı.": "تم تشغيل تذكيرات الروتين.",
  "Rutin hatırlatmaları kapatıldı.": "تم إيقاف تذكيرات الروتين.",
- "Rutin zamanı! Başlamaya hazır mısın?": "حان وقت الروتين! هل أنت مستعد للبدء؟",
- "Rutin zamanı! Bugünkü hedefin: {goal}": "حان وقت الروتين! هدفك اليوم: {goal}",
  "Seçili günlerde {time} için telefonuna bildirim gelir.": "في الأيام المختارة يصلك إشعار على هاتفك في الساعة {time}.",
- "Tüm rutin hatırlatmaları kapatılmış; açana kadar bildirim gelmez.": "تذكيرات الروتين كلها متوقفة؛ لن تصلك إشعارات حتى تعيد تشغيلها."
+ "Tüm rutin hatırlatmaları kapatılmış; açana kadar bildirim gelmez.": "تذكيرات الروتين كلها متوقفة؛ لن تصلك إشعارات حتى تعيد تشغيلها.",
+ "Görev hatırlatması": "تذكير المهام",
+ "Seçtiğin saatte o gün tiklenmemiş görevin varsa hatırlatır; geciken görevler de sayılır.": "في الوقت الذي تختاره يذكّرك إن كانت لديك مهام غير منجزة في ذلك اليوم، وتُحسب المهام المتأخرة أيضًا.",
+ "Görev hatırlatma saati": "وقت تذكير المهام",
+ "Görev hatırlatması açıldı.": "تم تشغيل تذكير المهام.",
+ "Görev hatırlatması kapatıldı.": "تم إيقاف تذكير المهام.",
+ "Görev hatırlatma saati {time} olarak kaydedildi.": "تم حفظ وقت تذكير المهام: {time}.",
+ "Geçerli bir saat seç.": "اختر وقتًا صالحًا."
 }

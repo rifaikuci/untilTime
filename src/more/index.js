@@ -8,6 +8,8 @@ import { useAuth } from "../../constants/AuthContext";
 import { LANGS, getLang, setLang, t } from "../../util/i18n";
 import { openMail } from "../../util/mail";
 import { routineReminders } from "../../util/routineReminders";
+import { taskReminderPrefs } from "../../util/taskReminders";
+import { PickerButton, TimePanel } from "../../components/ui/DateTimePicker";
 import { toast } from "../../util/toast";
 import { PAGES as NAV_PAGES, PAGE_KEYS, goTo, useTabs } from "../../util/navTabs";
 import TabsEditor from "./TabsEditor";
@@ -18,20 +20,28 @@ const MODES = [["light", "Açık"], ["dark", "Koyu"], ["system", "Sistem"]];
 
 const More = ({ navigation }) => {
   const { colors, mode, setMode, accent, setAccent } = useTheme();
-  const { user, isAuthenticated, isBusy, logout, setRoutineReminders } = useAuth();
-  // Rutin hatırlatmalarının genel ayarı: hesapta sunucudan (web profildeki düğmeyle aynı), misafirde bu cihazdan.
-  const [guestOn, setGuestOn] = useState(true);
+  const { user, isAuthenticated, isBusy, logout, setReminderPrefs } = useAuth();
+  // Hatırlatma ayarları: hesapta sunucudan (web profildeki Bildirimler kartıyla aynı), misafirde bu cihazdan.
+  const [guest, setGuest] = useState({ routine: true, task: true, time: "22:00" });
   const [remBusy, setRemBusy] = useState(false);
-  useEffect(() => { if (!isAuthenticated) routineReminders.guestOn().then(setGuestOn); }, [isAuthenticated]);
-  const remindersOn = isAuthenticated ? user?.routineReminders !== false : guestOn;
-  const toggleReminders = async (on) => {
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [draftTime, setDraftTime] = useState(null); // panelde seçilmekte olan saat (dakika seçilince kaydedilir)
+  const refreshGuest = async () => {
+    const [routine, task] = await Promise.all([routineReminders.guestOn(), taskReminderPrefs()]);
+    setGuest({ routine, task: task.on, time: task.time });
+  };
+  useEffect(() => { if (!isAuthenticated) refreshGuest(); }, [isAuthenticated]);
+  const prefs = isAuthenticated
+    ? { routine: user?.routineReminders !== false, task: user?.taskReminders !== false, time: user?.taskReminderTime || "22:00" }
+    : guest;
+  const savePrefs = async (patch, okText) => {
     setRemBusy(true);
-    if (!isAuthenticated) setGuestOn(on);
-    if (on) await routineReminders.ensurePermission();
-    const res = await setRoutineReminders(on);
+    if ((patch.routineReminders || patch.taskReminders) === true) await routineReminders.ensurePermission();
+    const res = await setReminderPrefs(patch);
     setRemBusy(false);
-    if (!res?.success) { if (!isAuthenticated) setGuestOn(!on); toast(res?.message || t("İşlem tamamlanamadı."), "err"); return; }
-    toast(on ? t("Rutin hatırlatmaları açıldı.") : t("Rutin hatırlatmaları kapatıldı."));
+    if (!res?.success) { toast(res?.message || t("İşlem tamamlanamadı."), "err"); return; }
+    if (!isAuthenticated) refreshGuest();
+    toast(okText);
   };
   const name = user ? `${user.firstName || ""} ${user.lastName || ""}`.trim() : t("Misafir");
   const tabs = useTabs();
@@ -74,8 +84,34 @@ const More = ({ navigation }) => {
               <T w="medium" s={15.5}>{t("Rutin hatırlatmaları")}</T>
               <T s={12.5} c="text2" style={{ lineHeight: 18 }}>{t("Kapatınca hiçbir rutin için hatırlatma gelmez; rutinlerdeki gün ve saat ayarları korunur.")}</T>
             </View>
-            <Switch value={remindersOn} disabled={remBusy} onValueChange={toggleReminders} trackColor={{ true: colors.primary }} accessibilityLabel={t("Rutin hatırlatmaları")} />
+            <Switch value={prefs.routine} disabled={remBusy} trackColor={{ true: colors.primary }} accessibilityLabel={t("Rutin hatırlatmaları")}
+              onValueChange={(on) => savePrefs({ routineReminders: on }, on ? t("Rutin hatırlatmaları açıldı.") : t("Rutin hatırlatmaları kapatıldı."))} />
           </View>
+          <View style={{ height: 1, backgroundColor: colors.border, marginVertical: 14 }} />
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <T w="medium" s={15.5}>{t("Görev hatırlatması")}</T>
+              <T s={12.5} c="text2" style={{ lineHeight: 18 }}>{t("Seçtiğin saatte o gün tiklenmemiş görevin varsa hatırlatır; geciken görevler de sayılır.")}</T>
+            </View>
+            <Switch value={prefs.task} disabled={remBusy} trackColor={{ true: colors.primary }} accessibilityLabel={t("Görev hatırlatması")}
+              onValueChange={(on) => savePrefs({ taskReminders: on }, on ? t("Görev hatırlatması açıldı.") : t("Görev hatırlatması kapatıldı."))} />
+          </View>
+          {prefs.task ? (
+            <View style={{ gap: 10, marginTop: 12 }}>
+              <PickerButton icon="clock-outline" label={t("Görev hatırlatma saati")} text={prefs.time} open={timeOpen} onPress={() => { setDraftTime(null); setTimeOpen((v) => !v); }} />
+              {timeOpen ? (
+                <TimePanel value={draftTime || prefs.time} onPick={(time, close) => {
+                  // "Saat yok" seçilemez; saat seçilince taslakta durur, dakika da seçilince (close) kaydedilir.
+                  if (!time) return;
+                  setDraftTime(time);
+                  if (!close) return;
+                  setTimeOpen(false);
+                  setDraftTime(null);
+                  if (time !== prefs.time) savePrefs({ taskReminderTime: time }, t("Görev hatırlatma saati {time} olarak kaydedildi.", { time }));
+                }} />
+              ) : null}
+            </View>
+          ) : null}
         </Card>
         <Card title={t("Bağlantılar")} icon="link-variant" style={{ paddingBottom: 8 }}>
           {LINKS.map(([icon, label, value, url]) => (
