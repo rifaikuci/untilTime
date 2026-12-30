@@ -24,6 +24,10 @@ public struct TimerActivityAttributes: ActivityAttributes {
         public var cycleIndex: Int?
         public var linkedRoutineId: String?
         public var sessionsBeforeLongBreak: Int?
+        // Pomodoro duraklatıldıysa duraklatma anı: kart açık kalır, sayaç endsAt - pausedAt'te donar.
+        public var pausedAt: Date?
+        // Sayacın rengi: uygulamada seçili renk ("#RRGGBB", Android bildirimindeki gibi). nil: beyaz.
+        public var accentHex: String?
 
         public init(
             startedAt: Date,
@@ -32,7 +36,9 @@ public struct TimerActivityAttributes: ActivityAttributes {
             pomodoroSessionId: String? = nil,
             cycleIndex: Int? = nil,
             linkedRoutineId: String? = nil,
-            sessionsBeforeLongBreak: Int? = nil
+            sessionsBeforeLongBreak: Int? = nil,
+            pausedAt: Date? = nil,
+            accentHex: String? = nil
         ) {
             self.startedAt = startedAt
             self.endsAt = endsAt
@@ -41,6 +47,8 @@ public struct TimerActivityAttributes: ActivityAttributes {
             self.cycleIndex = cycleIndex
             self.linkedRoutineId = linkedRoutineId
             self.sessionsBeforeLongBreak = sessionsBeforeLongBreak
+            self.pausedAt = pausedAt
+            self.accentHex = accentHex
         }
     }
 

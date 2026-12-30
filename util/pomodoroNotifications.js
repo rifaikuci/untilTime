@@ -5,13 +5,14 @@ import notifee, {
   TriggerType,
 } from "react-native-notify-kit";
 import { NativeEventEmitter, NativeModules, Platform } from "react-native";
+import { accentColor, syncLiveActivityAccent } from "./notificationColor";
 import { getDeviceKey } from "./session";
 import { t } from "./i18n";
 
 // util/timerNotifications.js'ten kasıtlı olarak ayrı bir dosya: rutin zamanlayıcılarının
 // (registry/foreground-service) az önce stabilize olmuş kodu hiç değişmeden kalsın, pomodoro
 // kendi ayrı bildirim id/namespace'ini kullansın diye.
-const { LiveActivityModule } = NativeModules;
+const { LiveActivityModule, TimerNotification } = NativeModules;
 
 const CHANNEL_ID = "pomodoro-timer";
 const ONGOING_NOTIFICATION_ID = "pomodoro-ongoing";
@@ -38,51 +39,35 @@ if (Platform.OS === "ios" && LiveActivityModule) {
   liveActivityEmitter.addListener("PomodoroActionFromNotification", (payload) => store().applyNative(payload));
 }
 
-// Android'in "chronometerDirection: down" özelliği (Notification.Builder.setChronometerCountDown)
-// kod tarafında doğru bağlanmış olsa da, gerçek cihazlarda tutarsız davranıyor - bazı Android
-// sürümleri/OEM arayüzleri bu bayrağı yok sayıp normal SAYAÇ GİBİ 0'dan yukarı doğru saymaya
-// devam ediyor (bildirilen hata: "geri gitmek yerine ileri gidiyor, 0'dan başlıyor"). Bu yüzden
-// canlı geri sayımı işletim sistemine bırakmak yerine kalan süreyi kendimiz hesaplayıp metne
-// yazıyoruz ve bildirimi periyodik olarak (saniyede bir değil, updatePomodoroCountdownDisplay
-// çağrıldıkça) yeniliyoruz - platform bağımsız, her zaman doğru.
-const formatRemaining = (endsAt) => {
-  const totalSeconds = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+// Kilit ekranındaki Duraklat/Devam et (PomodoroPauseIntent/PomodoroResumeIntent) native tarafta sıraya yazılır;
+// JS kapalıyken basılsa da açılışta buradan alınıp uygulanır.
+export const takePendingPomodoroActions = async () => {
+  if (Platform.OS !== "ios" || !LiveActivityModule?.takePendingPomodoroActions) return [];
+  try { return (await LiveActivityModule.takePendingPomodoroActions()) || []; } catch (error) { return []; }
 };
 
-const displayPomodoroOngoingNotification = async ({ label, endsAt }) => {
+// Android'de süren fazın bildirimi kendi görünümümüzle (TimerNotificationModule.kt): faz adı ve
+// uygulamanın seçili renginde büyük bir geri sayım. Sayaç Android'in Chronometer'ı, JS arka planda dondurulsa da akar.
+// Süre dolunca bildirim kendiliğinden kalkar (yerine "Süre doldu" uyarısı gelir); uygulama öne gelince
+// sıradaki faz için yenisi gösterilir.
+const displayPomodoroOngoingNotification = async ({ label, endsAt, pausedAt = 0 }) => {
   await ensureChannel();
   try {
-    await notifee.displayNotification({
-      id: ONGOING_NOTIFICATION_ID,
-      title: label,
-      body: formatRemaining(endsAt),
-      data: { kind: "pomodoro" },
-      android: {
-        channelId: CHANNEL_ID,
-        ongoing: true,
-        autoCancel: false,
-        onlyAlertOnce: true,
-        smallIcon: "ic_notification",
-        visibility: AndroidVisibility.PUBLIC,
-        actions: [
-          { title: t("Atla"), pressAction: { id: "pomodoro-skip" } },
-          { title: t("Bitir"), pressAction: { id: "pomodoro-stop" } },
-        ],
-        pressAction: { id: "default" },
-      },
-    });
+    TimerNotification.showPomodoro(
+      pausedAt ? `${label} · ${t("Duraklatıldı")}` : label,
+      endsAt,
+      pausedAt || 0,
+      await accentColor(),
+      pausedAt ? t("Devam et") : t("Durdur"),
+      t("Atla"),
+      t("Bitir"),
+      CHANNEL_ID
+    );
+    // Eski sürümün notifee bildirimi kaldıysa (güncelleme sonrası) çift görünmesin.
+    await notifee.cancelNotification(ONGOING_NOTIFICATION_ID).catch(() => {});
   } catch (error) {
     console.warn("Pomodoro bildirimi gösterilemedi:", error);
   }
-};
-
-// Android bildirimindeki kalan süre metnini tazeler (saniyede bir değil, ~10 saniyede bir).
-export const refreshPomodoroCountdown = async ({ phase, endsAt }) => {
-  if (Platform.OS !== "android") return;
-  await displayPomodoroOngoingNotification({ label: phaseLabel(phase), endsAt });
 };
 
 let channelReady = false;
@@ -126,6 +111,7 @@ export const showPomodoroPhaseNotification = async ({
   const label = phaseLabel(phase);
 
   if (Platform.OS === "ios" && LiveActivityModule) {
+    await syncLiveActivityAccent();
     try {
       if (isFirstPhase || !LiveActivityModule.updateActivityPhase) {
         await LiveActivityModule.startActivity(
@@ -180,6 +166,27 @@ export const showPomodoroPhaseNotification = async ({
   }
 };
 
+// Duraklatılan faz: bildirim/kart kalır, sayaç donar ve "Devam et" düğmesi çıkar (Android: kendi bildirimi;
+// iOS: Live Activity, gizlenmişse yeniden açılmaz). "Süre doldu" uyarısı iptal edilir; devam edilince yeni bitişe göre yeniden kurulur.
+export const showPomodoroPausedNotification = async ({ phase, endsAt, pausedAt, pomodoroSessionId, cycleIndex, routineId, linkedRoutineId, settings }) => {
+  if (Platform.OS === "android") await displayPomodoroOngoingNotification({ label: phaseLabel(phase), endsAt, pausedAt });
+  if (Platform.OS === "ios" && LiveActivityModule?.updateActivityPhase) {
+    const linked = routineId ?? linkedRoutineId;
+    try {
+      await LiveActivityModule.updateActivityPhase(POMODORO_LIVE_ACTIVITY_KEY, endsAt, phase, {
+        pomodoroSessionId: pomodoroSessionId != null ? String(pomodoroSessionId) : "",
+        cycleIndex: cycleIndex ?? 1,
+        linkedRoutineId: linked != null ? String(linked) : "",
+        sessionsBeforeLongBreak: settings?.sessionsBeforeLongBreak ?? 4,
+        pausedAtMs: pausedAt,
+      });
+    } catch (error) {
+      console.warn("Pomodoro Live Activity güncellenemedi:", error);
+    }
+  }
+  await notifee.cancelTriggerNotification(ALERT_NOTIFICATION_ID).catch(() => {});
+};
+
 export const hidePomodoroNotifications = async () => {
   if (Platform.OS === "ios" && LiveActivityModule) {
     try {
@@ -190,13 +197,23 @@ export const hidePomodoroNotifications = async () => {
   }
 
   if (Platform.OS === "android") {
+    try { TimerNotification.hidePomodoro(); } catch (error) {}
     await notifee.cancelNotification(ONGOING_NOTIFICATION_ID).catch(() => {});
   }
 
   await notifee.cancelTriggerNotification(ALERT_NOTIFICATION_ID).catch(() => {});
 };
 
-// Android bildirimindeki "Atla"/"Bitir" (iOS'ta Live Activity düğmeleri native tarafta çalışır).
+// Android bildirimindeki "Durdur"/"Devam et"/"Atla"/"Bitir" (TimerNotificationModule.kt → util/timerNotificationActions.js; iOS'ta
+// Live Activity düğmeleri native tarafta çalışır).
+export const handlePomodoroAction = async ({ action } = {}) => {
+  if (action === "stop") await store().stop();
+  if (action === "skip") await store().skip();
+  if (action === "pause") await store().pause();
+  if (action === "resume") await store().resume();
+};
+
+// Eski sürümün notifee bildiriminde kalan düğmeler (güncelleme anında açık olan bildirim).
 export const handlePomodoroNotificationEvent = async ({ type, detail }) => {
   if (type !== EventType.ACTION_PRESS) return;
   const id = detail?.pressAction?.id;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useSyncExternalStore } from "react";
-import { AppState, Platform } from "react-native";
+import { AppState, Linking, Platform } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import NetInfo from "@react-native-community/netinfo";
 import notifee, { EventType } from "react-native-notify-kit";
@@ -34,6 +34,7 @@ import { AuthProvider, useAuth } from "./constants/AuthContext";
 import { FONT, ThemeProvider, useTheme } from "./constants/ThemeContext";
 import { getLang, loadLang, subscribeLang, t } from "./util/i18n";
 import { pomodoroStore } from "./util/pomodoroStore";
+import { syncLiveActivityAccent } from "./util/notificationColor";
 import { handlePomodoroNotificationEvent } from "./util/pomodoroNotifications";
 import { initSession, refreshNativeContext } from "./util/session";
 import { syncPendingData } from "./util/syncService";
@@ -69,6 +70,10 @@ const Tabs = () => {
   return (
     <Tab.Navigator screenOptions={{
       headerShown: false,
+      // Sekmeler arası yumuşak geçiş: yeni sayfa seçilen sekmenin yönünden hafifçe kayarak ve belirerek gelir.
+      // Arka plan tema renginde: geçişte beyaz parlama olmasın.
+      animation: "shift",
+      sceneStyle: { backgroundColor: colors.background },
       tabBarActiveTintColor: colors.primary,
       tabBarInactiveTintColor: colors.text3,
       tabBarLabelStyle: { fontFamily: FONT.medium, fontSize: 11 },
@@ -136,6 +141,15 @@ const openRoutineFromReminder = (notification) => {
   if (navigationRef.isReady()) navigationRef.navigate("RoutineDetail", { id });
   else pendingRoutineId = id;
 };
+// Android pomodoro/rutin bildirimine dokununca (TimerNotificationModule.kt) Pomodoro ekranı ya da rutinin detayı açılır.
+let pendingTimerUrl = null;
+const openFromTimerNotification = (url) => {
+  const m = /^untiltime:\/\/(?:pomodoro|routine\/(\d+))$/.exec(url || "");
+  if (!m) return;
+  if (!navigationRef.isReady()) { pendingTimerUrl = url; return; }
+  if (m[1]) navigationRef.navigate("RoutineDetail", { id: Number(m[1]) });
+  else goTo(navigationRef, "Pomodoro");
+};
 // Uygulamayı açan bildirim yalnızca ilk kurulumda işlenir (dil değişince gezinme yeniden kurulur).
 let initialHandled = false;
 const onNavReady = async () => {
@@ -144,11 +158,13 @@ const onNavReady = async () => {
   if (first && !pendingRoutineId && !pendingTasks && !pendingCountdown) {
     const initial = await notifee.getInitialNotification().catch(() => null);
     if (initial) openRoutineFromReminder(initial.notification);
+    else pendingTimerUrl = pendingTimerUrl || (await Linking.getInitialURL().catch(() => null));
   }
   if (!navigationRef.isReady()) return;
   if (pendingRoutineId) { navigationRef.navigate("RoutineDetail", { id: pendingRoutineId }); pendingRoutineId = null; }
   if (pendingTasks) { openTasks(); pendingTasks = false; }
   if (pendingCountdown) { openCountdowns(); pendingCountdown = false; }
+  if (pendingTimerUrl) { const url = pendingTimerUrl; pendingTimerUrl = null; openFromTimerNotification(url); }
 };
 
 // Cihazı API'ye tanıtır; çevrimdışıysa sessizce geçer.
@@ -162,18 +178,21 @@ const registerDevice = async () => {
   }
 };
 
+const FOREGROUND_REFRESH_MS = 30 * 1000;
+let lastForegroundRefresh = Date.now();
+
 const App = () => {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     (async () => {
       await loadLang();
-      await initSession();
-      await pomodoroStore.load();
-      await navTabs.load();
-      await routineNotif.load();
+      // Birbirinden bağımsız yerel okumalar aynı anda yapılır (pomodoroStore.load oturumu da açar).
+      await Promise.all([initSession().then(() => pomodoroStore.load()), navTabs.load(), routineNotif.load()]);
       setReady(true);
       registerDevice();
+      // iOS kilit ekranı kartlarının sayacı uygulamada seçili renkte olsun (önceden açılmış kartlar dahil).
+      syncLiveActivityAccent();
       // Rutin hatırlatmaları açılışta sunucudaki ayarlara göre düzenlenir (webde yapılan değişiklikler dahil).
       routineStore.load();
       taskReminders.sync();
@@ -185,6 +204,9 @@ const App = () => {
       if (s !== "active") return;
       const tapped = routineReminders.pendingOpen || taskReminders.pendingOpen || countdownReminders.pendingOpen;
       if (tapped) { openRoutineFromReminder(tapped); routineReminders.pendingOpen = null; taskReminders.pendingOpen = null; countdownReminders.pendingOpen = null; }
+      // Uygulamaya sık girip çıkınca aynı istekler art arda gitmesin: son yenilemeden 30 sn geçmediyse atlanır.
+      if (Date.now() - lastForegroundRefresh < FOREGROUND_REFRESH_MS) return;
+      lastForegroundRefresh = Date.now();
       routineStore.load();
       taskReminders.sync();
       countdownStore.load();
@@ -195,7 +217,8 @@ const App = () => {
       await handleNotificationEvent(event);
       await handlePomodoroNotificationEvent(event);
     });
-    return () => { unsubNet(); unsubApp.remove(); unsubNotifee(); };
+    const unsubUrl = Linking.addEventListener("url", ({ url }) => openFromTimerNotification(url));
+    return () => { unsubNet(); unsubApp.remove(); unsubNotifee(); unsubUrl.remove(); };
   }, []);
 
   return (

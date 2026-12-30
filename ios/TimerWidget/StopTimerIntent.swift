@@ -63,3 +63,60 @@ struct StopTimerIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+// X ile gizlenen rutin kartları (UserDefaults): routineId → gizlenen çalışmanın başlangıcı (ms).
+// LiveActivityModule.startActivity aynı çalışmayı yeniden açmaz; rutin yeniden başlatılınca (başlangıç farklı)
+// ya da durunca (endActivity) kart yine gösterilir. Başlangıç, sunucu/yerel saat farkı için toleransla karşılaştırılır.
+enum HiddenRoutineActivities {
+    private static let key = "ut_hidden_routine_activities"
+    private static let toleranceMs = 120_000.0
+
+    private static var all: [String: Double] {
+        get { (UserDefaults.standard.dictionary(forKey: key) as? [String: Double]) ?? [:] }
+        set { UserDefaults.standard.set(newValue, forKey: key) }
+    }
+
+    static func contains(_ routineId: String, startedAtMs: Double) -> Bool {
+        guard let hidden = all[routineId] else { return false }
+        return abs(hidden - startedAtMs) < toleranceMs
+    }
+
+    static func add(_ routineId: String, startedAtMs: Double) {
+        all[routineId] = startedAtMs
+    }
+
+    static func remove(_ routineId: String) {
+        all[routineId] = nil
+    }
+}
+
+// Live Activity'nin rutin "X" düğmesi: yalnızca kartı kapatır, rutin sürer (sunucuya dokunmaz).
+// StopTimerIntent gibi ana uygulama sürecinde çalışır; böylece UserDefaults kaydı uygulamanınkidir.
+struct RoutineHideIntent: LiveActivityIntent {
+    static var title: LocalizedStringResource = "Rutin Kartını Gizle"
+
+    @Parameter(title: "routineId")
+    var routineId: String
+
+    @Parameter(title: "startedAtMs")
+    var startedAtMs: Double
+
+    init() {
+        routineId = ""
+        startedAtMs = 0
+    }
+
+    init(routineId: String, startedAtMs: Double) {
+        self.routineId = routineId
+        self.startedAtMs = startedAtMs
+    }
+
+    func perform() async throws -> some IntentResult {
+        HiddenRoutineActivities.add(routineId, startedAtMs: startedAtMs)
+        for activity in Activity<TimerActivityAttributes>.activities
+        where activity.attributes.routineId == routineId {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+        return .result()
+    }
+}

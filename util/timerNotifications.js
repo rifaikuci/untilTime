@@ -1,12 +1,8 @@
-import notifee, {
-  AndroidImportance,
-  AndroidForegroundServiceType,
-  AndroidVisibility,
-  EventType,
-} from "react-native-notify-kit";
+import notifee, { AndroidImportance, EventType } from "react-native-notify-kit";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DeviceEventEmitter, NativeEventEmitter, NativeModules, Platform } from "react-native";
 import { stopRoutineCore } from "./routineTimerCore";
+import { accentColor, syncLiveActivityAccent } from "./notificationColor";
 import { t } from "./i18n";
 
 // iOS: ios/untilTime/LiveActivityModule.swift'in bridge'i. Live Activity'nin "Durdur" butonu
@@ -16,7 +12,9 @@ import { t } from "./i18n";
 // o da "TimerStoppedFromNotification" native event'i olarak JS'e haber verir. Aşağıda bu event
 // Android'deki notifee event'iyle aynı DeviceEventEmitter kanalına (TIMER_STOPPED_FROM_NOTIFICATION_EVENT)
 // yönlendirilir ki ekranlar (Home/FullRoutine/DetailRoutine) platformdan bağımsız aynı aboneliği kullansın.
-const { LiveActivityModule } = NativeModules;
+// Android: android/.../TimerNotificationModule.kt (logo, rutin adı ve uygulama renginde büyük, ileri sayan sayaç;
+// rutinleri ayakta tutan foreground servis de orada).
+const { LiveActivityModule, TimerNotification } = NativeModules;
 
 // util/timerActions.js ile paylaşılıyor: App.js buraya backend'in numerik deviceId'sini
 // yazar, bu modül React ağacı dışından (bildirim event handler'ı) buradan okur.
@@ -33,12 +31,11 @@ if (Platform.OS === "ios" && LiveActivityModule) {
   });
 }
 
-// routineId(string) -> { routineId, deviceId, routineTimesId, startedAtMs, title, emoji, isForegroundPrimary }
+// routineId(string) -> { routineId, deviceId, routineTimesId, startedAtMs, title, emoji, isForegroundPrimary, hidden }
+// hidden: kullanıcı bildirimi X ile gizledi; bu çalışma boyunca (rutin durana ya da yeniden başlayana kadar) gösterilmez.
 let registry = new Map();
 let registryLoaded = false;
 let channelReady = false;
-let serviceRegistered = false;
-let foregroundResolver = null;
 
 // Bildirimden gelen durdurma ve normal handleSave'in aynı anda tetiklenmesi gibi
 // yarış durumlarına karşı basit bir sıralı kilit.
@@ -94,51 +91,30 @@ export const ensureNotificationPermission = async () => {
   }
 };
 
-const buildNotification = (entry, { asForegroundService }) => ({
-  id: notificationIdFor(entry.routineId),
-  title: `${entry.emoji ? entry.emoji + " " : ""}${entry.title || t("Rutin")}`,
-  body: t("Çalışıyor"),
-  data: { routineId: String(entry.routineId) },
-  android: {
-    channelId: CHANNEL_ID,
-    asForegroundService,
-    ongoing: true,
-    autoCancel: false,
-    onlyAlertOnce: true,
-    smallIcon: "ic_notification",
-    showChronometer: true,
-    chronometerDirection: "up",
-    timestamp: entry.startedAtMs,
-    visibility: AndroidVisibility.PUBLIC,
-    ...(asForegroundService
-      ? { foregroundServiceTypes: [AndroidForegroundServiceType.FOREGROUND_SERVICE_TYPE_SPECIAL_USE] }
-      : {}),
-    actions: [{ title: t("Durdur"), pressAction: { id: "stop" } }],
-    pressAction: { id: "default" },
-  },
-});
-
-const startForegroundServiceIfNeeded = () => {
-  if (serviceRegistered || Platform.OS !== "android") return;
-  serviceRegistered = true;
-  notifee.registerForegroundService(
-    () =>
-      new Promise((resolve) => {
-        foregroundResolver = resolve;
-      })
+const displayRoutine = async (entry, foreground) => {
+  const key = String(entry.routineId);
+  // Eski sürümün notifee bildirimi kaldıysa (güncelleme sonrası) çift görünmesin.
+  await notifee.cancelNotification(notificationIdFor(key)).catch(() => {});
+  TimerNotification.showRoutine(
+    key,
+    `${entry.emoji ? entry.emoji + " " : ""}${entry.title || t("Rutin")}`,
+    entry.startedAtMs,
+    await accentColor(),
+    t("Durdur"),
+    CHANNEL_ID,
+    !!foreground
   );
 };
 
-// Foreground-service'e bağlı ("primary") rutin durunca, kalan başka aktif rutin varsa
+// Gizlenen çalışmayı aynı çalışma sayar (sunucu/yerel saat farkı için toleranslı); yeniden başlatılan rutin yine gösterilir.
+const HIDDEN_SAME_RUN_MS = 2 * 60 * 1000;
+
+// Foreground-service'e bağlı ("primary") rutin durunca ya da gizlenince, görünen başka aktif rutin varsa
 // en eskisini primary yapıp servisi ayakta tutar; hiç kalmadıysa servisi durdurur.
 const promotePrimaryIfNeeded = async () => {
-  const remaining = [...registry.values()];
+  const remaining = [...registry.values()].filter((entry) => !entry.hidden);
   if (remaining.length === 0) {
-    if (foregroundResolver) {
-      foregroundResolver();
-      foregroundResolver = null;
-    }
-    await notifee.stopForegroundService().catch(() => {});
+    TimerNotification.stopRoutineService();
     return;
   }
 
@@ -147,13 +123,14 @@ const promotePrimaryIfNeeded = async () => {
   const next = remaining.sort((a, b) => a.startedAtMs - b.startedAtMs)[0];
   next.isForegroundPrimary = true;
   registry.set(String(next.routineId), next);
-  await notifee.displayNotification(buildNotification(next, { asForegroundService: true }));
+  await displayRoutine(next, true);
   await persistRegistry();
 };
 
 export const showTimerNotification = async ({ routineId, deviceId, routineTimesId, startedAtMs, title, emoji }) => {
   if (Platform.OS === "ios") {
     if (!LiveActivityModule) return;
+    await syncLiveActivityAccent();
     try {
       await LiveActivityModule.startActivity(
         String(routineId),
@@ -173,7 +150,10 @@ export const showTimerNotification = async ({ routineId, deviceId, routineTimesI
   await ensureChannel();
 
   const key = String(routineId);
-  const hasPrimary = [...registry.values()].some((entry) => entry.isForegroundPrimary);
+  const previous = registry.get(key);
+  const hidden = !!previous?.hidden && Math.abs((previous.startedAtMs || 0) - (startedAtMs || 0)) < HIDDEN_SAME_RUN_MS;
+  if (hidden) return;
+  const hasPrimary = [...registry.values()].some((entry) => entry.isForegroundPrimary && !entry.hidden);
   const entry = {
     routineId: key,
     deviceId,
@@ -181,14 +161,13 @@ export const showTimerNotification = async ({ routineId, deviceId, routineTimesI
     startedAtMs,
     title,
     emoji,
-    isForegroundPrimary: registry.get(key)?.isForegroundPrimary || !hasPrimary,
+    isForegroundPrimary: (!previous?.hidden && previous?.isForegroundPrimary) || !hasPrimary,
   };
   registry.set(key, entry);
   await persistRegistry();
 
-  startForegroundServiceIfNeeded();
   try {
-    await notifee.displayNotification(buildNotification(entry, { asForegroundService: entry.isForegroundPrimary }));
+    await displayRoutine(entry, entry.isForegroundPrimary);
   } catch (error) {
     console.warn("Zamanlayıcı bildirimi gösterilemedi:", error);
   }
@@ -213,6 +192,7 @@ export const hideTimerNotification = async (routineId) => {
 
   registry.delete(key);
   await persistRegistry();
+  TimerNotification.hideRoutine(key);
   await notifee.cancelNotification(notificationIdFor(key)).catch(() => {});
 
   if (entry.isForegroundPrimary) {
@@ -220,14 +200,23 @@ export const hideTimerNotification = async (routineId) => {
   }
 };
 
-// Hem notifee.onBackgroundEvent (index.js, uygulama arka planda/kapalıyken) hem de
-// notifee.onForegroundEvent (App.js, uygulama açıkken) bu ortak işleyiciyi kullanır.
-export const handleNotificationEvent = async ({ type, detail }) => {
-  if (type !== EventType.ACTION_PRESS || detail?.pressAction?.id !== "stop") return;
+// X: yalnızca bildirim kalkar, rutin sürer. Servise bağlıysa sıradaki görünen rutine devredilir.
+const dismissRoutine = async (routineId) => {
+  await ensureRegistryLoaded();
+  const key = String(routineId);
+  const entry = registry.get(key);
+  if (!entry) return;
+  const wasPrimary = entry.isForegroundPrimary;
+  registry.set(key, { ...entry, hidden: true, isForegroundPrimary: false });
+  await persistRegistry();
+  TimerNotification.hideRoutine(key);
+  if (wasPrimary) await promotePrimaryIfNeeded();
+};
 
-  const routineId = detail?.notification?.data?.routineId;
-  if (!routineId) return;
-
+// Android bildirimindeki "Durdur" ve "X" (TimerNotificationModule.kt → util/timerNotificationActions.js).
+export const handleRoutineAction = async ({ action, routineId } = {}) => {
+  if (action === "dismiss" && routineId) { await withLock(() => dismissRoutine(routineId)); return; }
+  if (action !== "stop" || !routineId) return;
   await withLock(async () => {
     await ensureRegistryLoaded();
     const entry = registry.get(String(routineId));
@@ -237,6 +226,22 @@ export const handleNotificationEvent = async ({ type, detail }) => {
     await hideTimerNotification(routineId);
     DeviceEventEmitter.emit(TIMER_STOPPED_FROM_NOTIFICATION_EVENT, { routineId });
   });
+};
+
+// Eski sürümün notifee bildiriminde kalan "Durdur" (güncelleme anında açık olan bildirim). Hem
+// notifee.onBackgroundEvent (index.js) hem notifee.onForegroundEvent (App.js) bunu çağırır.
+export const handleNotificationEvent = async ({ type, detail }) => {
+  if (type !== EventType.ACTION_PRESS || detail?.pressAction?.id !== "stop") return;
+  await handleRoutineAction({ action: "stop", routineId: detail?.notification?.data?.routineId });
+};
+
+// Uygulama rengi değişti: Android rutin bildirimlerindeki sayaç yeni renge geçsin.
+export const refreshTimerNotifications = async () => {
+  if (Platform.OS !== "android") return;
+  await ensureRegistryLoaded();
+  for (const entry of registry.values()) {
+    if (!entry.hidden) await displayRoutine(entry, entry.isForegroundPrimary).catch(() => {});
+  }
 };
 
 // Uygulama açılışında çağrılır: persistlenmiş kayıt ile backend'in güncel aktif rutin
@@ -281,9 +286,8 @@ export const reconcileNotifications = async (activeRoutinesFromBackend) => {
     }
   }
 
+  // Kayıtta olanlar da yeniden gösterilir: süreç yeniden başladıysa bildirim ve servis gitmiştir (aynı id, tekrar zararsız).
   for (const routine of activeRoutinesFromBackend || []) {
-    const key = String(routine.id);
-    if (registry.has(key)) continue;
     await showTimerNotification({
       routineId: routine.id,
       deviceId: routine.deviceId,

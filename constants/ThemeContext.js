@@ -77,7 +77,15 @@ export const ThemeProvider = ({ children }) => {
 
   const update = useCallback((patch) => setPref((prev) => {
     const next = { ...prev, ...patch };
-    AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+    const saved = AsyncStorage.setItem(KEY, JSON.stringify(next)).catch(() => {});
+    // Pomodoro/rutin bildirimleri rengi kayıttan okur; kayıt bitince tazelenir (döngüsel import olmasın diye çağrı anında alınır).
+    if (patch.accent && patch.accent !== prev.accent) {
+      saved.then(() => {
+        require("../util/pomodoroStore").pomodoroStore.refreshNotification();
+        require("../util/timerNotifications").refreshTimerNotifications();
+        require("../util/notificationColor").syncLiveActivityAccent();
+      });
+    }
     return next;
   }), []);
 

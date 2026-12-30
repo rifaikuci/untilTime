@@ -3,7 +3,7 @@ import { AppState } from "react-native";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { DEFAULT_POMODORO_SETTINGS, PHASES, fetchPomodoroSettings, finishPhaseCore, getNextPhase, minutesForPhase, savePomodoroSettings, startPhaseCore } from "./pomodoroCore";
 import { readPersistedPomodoroState, writePersistedPomodoroState } from "./pomodoroState";
-import { hidePomodoroNotifications, refreshPomodoroCountdown, showPomodoroPhaseNotification } from "./pomodoroNotifications";
+import { hidePomodoroNotifications, showPomodoroPausedNotification, showPomodoroPhaseNotification, takePendingPomodoroActions } from "./pomodoroNotifications";
 import { getOwner, initSession } from "./session";
 import { post } from "./api";
 import { t } from "./i18n";
@@ -49,6 +49,9 @@ const commit = async (next, sync = true) => {
 // sunucu sonrakini reddeder (conflict) ve güncel durum benimsenir.
 const LIVE_KEY = "@untiltime/pomodoro_live";
 const LIVE_POLL_MS = 5000;
+// Bu cihazda pomodoro yokken sunucu daha seyrek yoklanır (başka cihazda başlatılan en geç bu sürede görünür;
+// uygulama öne gelince ise hemen bakılır).
+const LIVE_IDLE_POLL_MS = 30000;
 // Faz başka cihazda başlatıldıysa bitişte önce o cihazın geçmesi beklenir (iki cihaz aynı anda yeni tur açmasın).
 const LIVE_GRACE_MS = 6000;
 const TIME_FIELDS = ["startedAt", "endsAt", "pausedAt"];
@@ -159,7 +162,9 @@ const dueToAdvance = () => {
   return false;
 };
 
+const isPaused = () => !!state && !state.waiting && !!state.pausedAt;
 const syncNotification = async (first = false) => {
+  if (isPaused()) { await showPomodoroPausedNotification(state); return; }
   if (!isTicking()) { await hidePomodoroNotifications(); return; }
   await showPomodoroPhaseNotification({
     phase: state.phase, endsAt: state.endsAt, isFirstPhase: first, pomodoroSessionId: state.pomodoroSessionId, cycleIndex: state.cycleIndex,
@@ -217,9 +222,23 @@ const advance = (status) => exclusive(async () => {
   else await syncNotification();
 });
 
+// Kilit ekranındaki Duraklat/Devam et: zamanlar native tarafın bastığı andan alınır (kart ile aynı sayılsın).
+// load() içinden de çağrıldığı için load() beklemez.
+const applyPendingNative = async () => {
+  for (const a of await takePendingPomodoroActions()) {
+    if (a?.action === "pause" && isTicking()) {
+      await commit({ ...state, pausedAt: Math.min(Number(a.pausedAtMs) || Date.now(), state.endsAt) });
+      await syncNotification();
+    } else if (a?.action === "resume" && isPaused()) {
+      const pausedFor = Math.max(0, (Number(a.resumedAtMs) || Date.now()) - state.pausedAt);
+      await commit({ ...state, pausedAt: null, pausedMs: (state.pausedMs || 0) + pausedFor, endsAt: state.endsAt + pausedFor });
+      await syncNotification(true);
+    }
+  }
+};
+
 const check = () => {
   if (dueToAdvance()) advance("COMPLETED");
-  else if (isTicking() && remainingSeconds(state) % 10 === 0) refreshPomodoroCountdown(state);
 };
 
 const load = () => {
@@ -231,9 +250,19 @@ const load = () => {
     state = saved?.phase && saved.owner === getOwner() ? saved : null;
     selectedRoutineId = state?.routineId ?? state?.linkedRoutineId ?? null;
     await readLiveVersion();
+    // Uygulama kapalıyken kilit ekranından basılan Duraklat/Devam et.
+    await applyPendingNative();
+    // Süreç yeniden başladıysa (Android bildirimi süreçle birlikte silinir) süren fazın bildirimi geri getirilir.
+    if ((isTicking() || isPaused()) && remainingSeconds(state) > 0) syncNotification();
     timer = timer || setInterval(check, 1000);
     // Öndeyken başka cihazdaki değişiklikler yoklanır; öne gelince önce sunucuya bakılır, sonra süre kontrol edilir.
-    setInterval(() => { if (AppState.currentState === "active") pollLive(); }, LIVE_POLL_MS);
+    let lastPoll = 0;
+    setInterval(() => {
+      if (AppState.currentState !== "active") return;
+      if (!state && Date.now() - lastPoll < LIVE_IDLE_POLL_MS) return;
+      lastPoll = Date.now();
+      pollLive();
+    }, LIVE_POLL_MS);
     AppState.addEventListener("change", (s) => { if (s === "active") pollLive().finally(check); });
     emit();
     pollLive();
@@ -276,9 +305,10 @@ export const pomodoroStore = {
     await commit(null);
     await syncNotification();
   }),
-  // Kilit ekranındaki düğme sunucuyu kendisi güncelledi; durum ona uydurulur.
+  // Kilit ekranındaki düğme kartı (ve atla/bitir'de sunucuyu) kendisi güncelledi; durum ona uydurulur.
   applyNative: async (payload) => {
     await load();
+    if (payload?.action === "pending") { await applyPendingNative(); return; }
     if (payload?.action === "stop") { await commit(null); await syncNotification(); return; }
     if (payload?.action !== "skip" || !state) return;
     const endsAt = Number(payload.endsAtMs);
@@ -303,6 +333,8 @@ export const pomodoroStore = {
     pollLive();
   },
   pollLive,
+  // Uygulama rengi değişti: Android bildirimindeki sayaç yeni renge geçsin.
+  refreshNotification: async () => { if (isTicking() || isPaused()) await syncNotification(); },
   refreshSettings: async () => {
     await load();
     const remote = await fetchPomodoroSettings();

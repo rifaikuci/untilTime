@@ -87,6 +87,12 @@ class LiveActivityModule: RCTEventEmitter {
             return
         }
 
+        // Kullanıcı bu çalışmanın kartını X ile gizlediyse (RoutineHideIntent) yeniden açılmaz.
+        if HiddenRoutineActivities.contains(routineId, startedAtMs: startedAtMs.doubleValue) {
+            resolve(false)
+            return
+        }
+
         // Uygulama kapatılıp açıldığında (process yeniden başladığında) bu class'ın bellek içi
         // `activities` sözlüğü boşalır ama sistemdeki Live Activity kendi başına yaşamaya devam
         // eder. App.js'in her açılışta çalışan reconciliation'ı aynı routineId için tekrar
@@ -110,7 +116,7 @@ class LiveActivityModule: RCTEventEmitter {
             title: title,
             emoji: emoji
         )
-        let state = TimerActivityAttributes.ContentState(startedAt: startedAt)
+        let state = TimerActivityAttributes.ContentState(startedAt: startedAt, accentHex: LiveActivityAccent.hex)
 
         do {
             let activity = try Activity.request(
@@ -160,13 +166,40 @@ class LiveActivityModule: RCTEventEmitter {
             pomodoroSessionId: extra["pomodoroSessionId"].map { String(describing: $0) },
             cycleIndex: extra["cycleIndex"] as? Int,
             linkedRoutineId: (linkedRoutineIdRaw?.isEmpty ?? true) ? nil : linkedRoutineIdRaw,
-            sessionsBeforeLongBreak: extra["sessionsBeforeLongBreak"] as? Int
+            sessionsBeforeLongBreak: extra["sessionsBeforeLongBreak"] as? Int,
+            pausedAt: (extra["pausedAtMs"] as? NSNumber).flatMap { $0.doubleValue > 0 ? Date(timeIntervalSince1970: $0.doubleValue / 1000) : nil },
+            accentHex: LiveActivityAccent.hex
         )
 
         Task {
             await activity.update(ActivityContent(state: newState, staleDate: nil))
             resolve(true)
         }
+    }
+
+    // Uygulamada seçili renk (util/notificationColor.js): saklanır ve açık kartların sayacı hemen bu renge geçer.
+    @objc(setAccentColor:resolver:rejecter:)
+    func setAccentColor(
+        _ hex: String,
+        resolver resolve: @escaping RCTPromiseResolveBlock,
+        rejecter reject: @escaping RCTPromiseRejectBlock
+    ) {
+        let changed = LiveActivityAccent.hex != hex
+        LiveActivityAccent.hex = hex
+        Task {
+            for activity in Activity<TimerActivityAttributes>.activities where activity.content.state.accentHex != hex {
+                var state = activity.content.state
+                state.accentHex = hex
+                await activity.update(ActivityContent(state: state, staleDate: nil))
+            }
+            resolve(changed)
+        }
+    }
+
+    // Kilit ekranındaki Duraklat/Devam et (PomodoroPauseIntent/PomodoroResumeIntent) sıraya yazdığı işlemler.
+    @objc(takePendingPomodoroActions:rejecter:)
+    func takePendingPomodoroActions(_ resolve: RCTPromiseResolveBlock, rejecter reject: RCTPromiseRejectBlock) {
+        resolve(PomodoroPendingActions.take())
     }
 
     @objc(activeRoutineIds:rejecter:)
@@ -181,6 +214,7 @@ class LiveActivityModule: RCTEventEmitter {
         rejecter reject: @escaping RCTPromiseRejectBlock
     ) {
         activities.removeValue(forKey: routineId)
+        HiddenRoutineActivities.remove(routineId) // rutin durdu: sonraki başlatmada kart yine gösterilir
         Task {
             for activity in Activity<TimerActivityAttributes>.activities where activity.attributes.routineId == routineId {
                 await activity.end(nil, dismissalPolicy: .immediate)

@@ -21,6 +21,7 @@ struct TimerWidgetLiveActivity: Widget {
                     countdownOrElapsedText(context: context)
                         .font(.headline)
                         .monospacedDigit()
+                        .foregroundStyle(accent(context))
                         .frame(width: 64)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
@@ -31,6 +32,7 @@ struct TimerWidgetLiveActivity: Widget {
             } compactTrailing: {
                 countdownOrElapsedText(context: context)
                     .monospacedDigit()
+                    .foregroundStyle(accent(context))
                     .frame(width: 42)
             } minimal: {
                 badge(context: context)
@@ -52,6 +54,11 @@ struct TimerWidgetLiveActivity: Widget {
             HStack(spacing: 6) {
                 logo(size: 20)
                 Text(PomodoroActionService.phaseLabel(phase))
+                if context.state.pausedAt != nil {
+                    Image(systemName: "pause.circle.fill")
+                        .foregroundStyle(.orange)
+                        .accessibilityLabel("Duraklatıldı")
+                }
             }
         } else {
             Text("\(context.attributes.emoji) \(context.attributes.title)")
@@ -80,7 +87,11 @@ struct TimerWidgetLiveActivity: Widget {
     // (endsAt yok) başlangıçtan itibaren ileri sayan mevcut davranış korunur.
     @ViewBuilder
     private func countdownOrElapsedText(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
-        if let endsAt = context.state.endsAt {
+        if let endsAt = context.state.endsAt, let pausedAt = context.state.pausedAt {
+            // Duraklatıldı: kalan süre donuk gösterilir.
+            Text(Self.clock(max(0, Int(endsAt.timeIntervalSince(pausedAt).rounded()))))
+                .opacity(0.6)
+        } else if let endsAt = context.state.endsAt {
             let safeEndsAt = max(endsAt, Date().addingTimeInterval(1))
             Text(timerInterval: Date()...safeEndsAt, countsDown: true)
         } else {
@@ -88,8 +99,44 @@ struct TimerWidgetLiveActivity: Widget {
         }
     }
 
+    // Sayacın rengi: uygulamada seçili renk (Android bildirimindeki gibi); yoksa beyaz.
+    private func accent(_ context: ActivityViewContext<TimerActivityAttributes>) -> Color {
+        guard let hex = context.state.accentHex?.trimmingCharacters(in: CharacterSet(charactersIn: "#")),
+              hex.count == 6, let v = UInt32(hex, radix: 16) else { return .white }
+        return Color(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+
+    private static func clock(_ seconds: Int) -> String {
+        let h = seconds / 3600, m = (seconds % 3600) / 60, s = seconds % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, s) : String(format: "%d:%02d", m, s)
+    }
+
     @ViewBuilder
     private func lockScreenView(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
+        if isPomodoro(context: context) {
+            // Pomodoro'da 4 düğme (Durdur · Atla · Bitir · X) yan yana sığmaz: düğmeler alt satırda.
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    titleView(context: context)
+                        .font(.headline)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    countdownOrElapsedText(context: context)
+                        .font(.system(size: 28, weight: .semibold, design: .rounded))
+                        .monospacedDigit()
+                        .foregroundStyle(accent(context))
+                }
+                actionButtons(context: context)
+            }
+            .padding()
+        } else {
+            routineLockScreenView(context: context)
+        }
+    }
+
+    @ViewBuilder
+    private func routineLockScreenView(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 titleView(context: context)
@@ -98,10 +145,12 @@ struct TimerWidgetLiveActivity: Widget {
                     .lineLimit(1)
                 countdownOrElapsedText(context: context)
                     .font(.system(size: 28, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(accent(context))
             }
-            Spacer()
+            Spacer(minLength: 8)
+            // Butonlar sığmazsa metin bölünmesin ("Dur / dur"); daralan taraf başlık olsun.
             actionButtons(context: context)
+                .layoutPriority(1)
         }
         .padding()
     }
@@ -109,12 +158,21 @@ struct TimerWidgetLiveActivity: Widget {
     @ViewBuilder
     private func actionButtons(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
         if isPomodoro(context: context) {
+            // Android bildirimiyle aynı isimler: Durdur/Devam et · Atla · Bitir · X (gizle).
             HStack(spacing: 8) {
+                pomodoroPauseResumeButton(context: context)
                 pomodoroSkipButton(context: context)
                 pomodoroStopButton(context: context)
+                hideButton(intent: PomodoroHideIntent())
             }
         } else {
-            stopButton(context: context)
+            HStack(spacing: 8) {
+                stopButton(context: context)
+                hideButton(intent: RoutineHideIntent(
+                    routineId: context.attributes.routineId,
+                    startedAtMs: context.state.startedAt.timeIntervalSince1970 * 1000
+                ))
+            }
         }
     }
 
@@ -127,6 +185,7 @@ struct TimerWidgetLiveActivity: Widget {
         )) {
             Text("Durdur")
                 .font(.subheadline.weight(.semibold))
+                .singleLineButtonLabel()
         }
         .tint(.red)
     }
@@ -137,10 +196,41 @@ struct TimerWidgetLiveActivity: Widget {
             pomodoroSessionId: context.state.pomodoroSessionId ?? "",
             deviceId: context.attributes.deviceId
         )) {
-            Text("Durdur")
+            Text("Bitir")
                 .font(.subheadline.weight(.semibold))
+                .singleLineButtonLabel()
         }
         .tint(.red)
+    }
+
+    @ViewBuilder
+    private func pomodoroPauseResumeButton(context: ActivityViewContext<TimerActivityAttributes>) -> some View {
+        if context.state.pausedAt != nil {
+            Button(intent: PomodoroResumeIntent()) {
+                Text("Devam et")
+                    .font(.subheadline.weight(.semibold))
+                    .singleLineButtonLabel()
+            }
+            .tint(.green)
+        } else {
+            Button(intent: PomodoroPauseIntent()) {
+                Text("Durdur")
+                    .font(.subheadline.weight(.semibold))
+                    .singleLineButtonLabel()
+            }
+            .tint(.orange)
+        }
+    }
+
+    // X: yalnızca kartı kapatır, pomodoro/rutin sürer (PomodoroHideIntent, RoutineHideIntent).
+    @ViewBuilder
+    private func hideButton(intent: some LiveActivityIntent) -> some View {
+        Button(intent: intent) {
+            Image(systemName: "xmark")
+                .font(.subheadline.weight(.bold))
+                .accessibilityLabel("Gizle")
+        }
+        .tint(.white.opacity(0.25))
     }
 
     @ViewBuilder
@@ -155,7 +245,16 @@ struct TimerWidgetLiveActivity: Widget {
         )) {
             Text("Atla")
                 .font(.subheadline.weight(.semibold))
+                .singleLineButtonLabel()
         }
         .tint(.white.opacity(0.25))
+    }
+}
+
+private extension View {
+    // Buton metnini tek satırda, tam genişliğinde tutar (dar alanda "Durdur" iki satıra bölünmesin).
+    func singleLineButtonLabel() -> some View {
+        self.lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
     }
 }

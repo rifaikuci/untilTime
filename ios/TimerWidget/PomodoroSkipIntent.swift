@@ -89,7 +89,8 @@ struct PomodoroSkipIntent: LiveActivityIntent {
                 pomodoroSessionId: String(started.pomodoroSessionId),
                 cycleIndex: next.cycleIndex,
                 linkedRoutineId: nextRoutineId,
-                sessionsBeforeLongBreak: sessionsBeforeLongBreak
+                sessionsBeforeLongBreak: sessionsBeforeLongBreak,
+                accentHex: activity.content.state.accentHex ?? LiveActivityAccent.hex
             )
             await activity.update(ActivityContent(state: newState, staleDate: nil))
         }
