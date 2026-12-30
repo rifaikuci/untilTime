@@ -8,9 +8,9 @@ import { getLang, t } from "./i18n";
 import { taskText } from "./reminderMessages";
 import { getOwner, getSession } from "./session";
 
-// Görev hatırlatması: hesabın seçtiği saatte (varsayılan 22:00, görev başına değil) o gün tiklenmemiş görev varsa bildirim.
-// Bugün için önceki günlerden kalan (geciken) görevler de sayılır. Telefon bugünün ve önümüzdeki 6 günün görev sayılarına
-// bakıp her gün için tek seferlik bildirim kurar; uygulama açıldıkça ve görevler değiştikçe yeniden düzenlenir.
+// Görev hatırlatması: hesabın seçtiği saatte (varsayılan 22:00, görev başına değil) tamamlanmamış görev varsa bildirim.
+// Görevler tarihsiz tek listedir: açık görevlerin sayısı bugün ve önümüzdeki 6 gün için kurulur; uygulama açıldıkça ve
+// görevler değiştikçe yeniden düzenlenir.
 // Sınır: görevler webde tiklenirse telefon bunu uygulama açılana kadar bilmez (bildirim eski sayıyla gelir).
 const CHANNEL_ID = "task-reminders";
 const PREFIX = "task-reminder-";
@@ -55,27 +55,13 @@ const at = (date, time) => {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m, 0, 0).getTime();
 };
 
-// Gün başına tiklenmemiş görev sayıları: sunucudan (bu hafta + gerekirse gelecek hafta), bugün için telefondaki güncel liste
-// (yeni tiklenen, çevrimdışı eklenen) öncelikli.
-const counts = async () => {
-  const day = isoDay(new Date());
-  const res = await post("getTasks", { date: day, overdue: 1 });
+// Açık görev sayısı: sunucudan (webde yapılanlar da sayılsın); telefondaki liste daha güncelse (yeni tiklenen, çevrimdışı eklenen) ondan.
+const openCount = async () => {
+  const { taskStore, openTasks } = store();
+  if (await taskStore.isCurrent()) return openTasks(taskStore.snapshot().tasks).length;
+  const res = await post("getTasks", { all: 1 });
   if (!res?.success) throw new Error("getTasks");
-  const open = {};
-  (res.week || []).forEach((w) => { open[w.date] = Math.max(0, (Number(w.total) || 0) - (Number(w.done) || 0)); });
-  let overdue = (res.overdue || []).length;
-  const last = addDays(day, DAYS - 1);
-  if (!(last in open)) {
-    const next = await post("getTasks", { date: last }).catch(() => null);
-    (next?.week || []).forEach((w) => { open[w.date] = Math.max(0, (Number(w.total) || 0) - (Number(w.done) || 0)); });
-  }
-  const { taskStore, dayTasks, overdueTasks } = store();
-  const snap = taskStore.snapshot?.();
-  if (snap?.loaded?.[day]) {
-    open[day] = dayTasks(snap.tasks, day).filter((x) => !x.done).length;
-    overdue = overdueTasks(snap.tasks, day).length;
-  }
-  return { day, open, overdue };
+  return (res.data || []).length;
 };
 
 const ourIds = async () => (await notifee.getTriggerNotificationIds().catch(() => [])).filter((id) => String(id).startsWith(PREFIX));
@@ -91,22 +77,19 @@ const doSync = async () => {
   if (!prefs.on) { await cancelAll(); return; }
   const settings = await notifee.getNotificationSettings().catch(() => null);
   if (settings && settings.authorizationStatus < AuthorizationStatus.AUTHORIZED) { await cancelAll(); return; }
-  let data;
-  try { data = await counts(); } catch (e) { return; } // çevrimdışı: kurulu bildirimler olduğu gibi kalır
+  let n;
+  try { n = await openCount(); } catch (e) { return; } // çevrimdışı: kurulu bildirimler olduğu gibi kalır
 
   const now = Date.now();
   const want = [];
-  for (let i = 0; i < DAYS; i++) {
-    const date = addDays(data.day, i);
+  for (let i = 0; n && i < DAYS; i++) {
+    const date = addDays(isoDay(new Date()), i);
     const when = at(date, prefs.time);
-    if (when <= now) continue;
-    const n = data.open[date] || 0;
-    const eski = i === 0 ? data.overdue : 0;
-    if (n || eski) want.push({ key: `${PREFIX}${date}`, date, when, n, eski });
+    if (when > now) want.push({ key: `${PREFIX}${date}`, date, when });
   }
   const config = await appConfig.get();
   const name = String(getSession()?.user?.firstName || "").trim();
-  const sig = JSON.stringify([getOwner(), getLang(), config.reminderStyle, config.messages, name, prefs.time, want.map((p) => [p.key, p.n, p.eski])]);
+  const sig = JSON.stringify([getOwner(), getLang(), config.reminderStyle, config.messages, name, prefs.time, n, want.map((p) => p.key)]);
   const have = await ourIds();
   const same = (await AsyncStorage.getItem(SIG_KEY).catch(() => null)) === sig && have.length === want.length && want.every((p) => have.includes(p.key));
   if (same) return;
@@ -116,7 +99,7 @@ const doSync = async () => {
   if (stale.length) await notifee.cancelTriggerNotifications(stale).catch(() => {});
   await ensureChannel();
   for (const p of want) {
-    const { title, body } = taskText(config, { n: p.n, eski: p.eski || null, ad: name || null }, `${p.key}`);
+    const { title, body } = taskText(config, { n, ad: name || null }, `${p.key}`);
     try {
       await notifee.createTriggerNotification({
         id: p.key, title, body,

@@ -97,7 +97,6 @@ const TASK = {
       "Gün bitiyor, {n} görev hâlâ \"beni unuttun mu?\" diyor 🥲",
       "{n} görevin bekliyor. Yatmadan bir göz atsan? 👀",
       "Liste seni çağırıyor: {n} tik eksik ✅",
-      "{n} görev kaldı. Yapılmayanları yarına taşımak da bir çözüm 😉",
       "Günü kapatmadan önce: {n} görev hâlâ açık 🌙",
       "{ad}, listende {n} görev yalnız kaldı. Onlara bir şans ver 🙏",
       "Tik atmanın verdiği hazzı {n} kez yaşayabilirsin 😌",
@@ -117,7 +116,6 @@ const TASK = {
       "The day's ending and {n} tasks are asking \"did you forget me?\" 🥲",
       "{n} tasks are waiting. Take a look before bed? 👀",
       "Your list is calling: {n} ticks missing ✅",
-      "{n} tasks left. Moving the rest to tomorrow counts too 😉",
       "Before you call it a day: {n} tasks are still open 🌙",
       "{ad}, {n} tasks are feeling lonely on your list. Give them a chance 🙏",
       "You can enjoy that ticking feeling {n} more times 😌",
@@ -137,7 +135,6 @@ const TASK = {
       "اليوم ينتهي، و{n} مهام ما زالت تسأل: \"هل نسيتني؟\" 🥲",
       "{n} مهام تنتظرك. ألقِ نظرة قبل النوم؟ 👀",
       "قائمتك تناديك: ينقصها {n} علامات ✅",
-      "بقيت {n} مهام. نقل الباقي إلى الغد حلٌّ أيضًا 😉",
       "قبل أن تُنهي يومك: {n} مهام ما زالت مفتوحة 🌙",
       "يا {ad}، {n} مهام وحيدة في قائمتك. امنحها فرصة 🙏",
       "يمكنك أن تستمتع بشعور الإنجاز {n} مرات أخرى 😌",
@@ -155,9 +152,9 @@ const TASK = {
 };
 
 const STANDARD = {
-  tr: { routineGoal: "Rutin zamanı! Bugünkü hedefin: {hedef}", routine: "Rutin zamanı! Başlamaya hazır mısın?", task: "Bugün {n} görevin tamamlanmadı.", taskOverdue: "Bugünden {n}, önceki günlerden {eski} görevin tamamlanmadı.", taskOverdueOnly: "Önceki günlerden {eski} görevin tamamlanmadı.", taskTitle: "📝 Görevlerin" },
-  en: { routineGoal: "Routine time! Today's goal: {hedef}", routine: "Routine time! Ready to start?", task: "You have {n} unfinished tasks today.", taskOverdue: "{n} tasks from today and {eski} from earlier days are unfinished.", taskOverdueOnly: "{eski} tasks from earlier days are unfinished.", taskTitle: "📝 Your tasks" },
-  ar: { routineGoal: "حان وقت الروتين! هدفك اليوم: {hedef}", routine: "حان وقت الروتين! هل أنت مستعد للبدء؟", task: "لديك {n} مهام غير مكتملة اليوم.", taskOverdue: "{n} مهام من اليوم و{eski} من الأيام السابقة غير مكتملة.", taskOverdueOnly: "{eski} مهام من الأيام السابقة غير مكتملة.", taskTitle: "📝 مهامك" },
+  tr: { routineGoal: "Rutin zamanı! Bugünkü hedefin: {hedef}", routine: "Rutin zamanı! Başlamaya hazır mısın?", task: "{n} görevin tamamlanmadı.", taskOverdue: "Bugünden {n}, önceki günlerden {eski} görevin tamamlanmadı.", taskOverdueOnly: "Önceki günlerden {eski} görevin tamamlanmadı.", taskTitle: "📝 Görevlerin" },
+  en: { routineGoal: "Routine time! Today's goal: {hedef}", routine: "Routine time! Ready to start?", task: "You have {n} unfinished tasks.", taskOverdue: "{n} tasks from today and {eski} from earlier days are unfinished.", taskOverdueOnly: "{eski} tasks from earlier days are unfinished.", taskTitle: "📝 Your tasks" },
+  ar: { routineGoal: "حان وقت الروتين! هدفك اليوم: {hedef}", routine: "حان وقت الروتين! هل أنت مستعد للبدء؟", task: "لديك {n} مهام غير مكتملة.", taskOverdue: "{n} مهام من اليوم و{eski} من الأيام السابقة غير مكتملة.", taskOverdueOnly: "{eski} مهام من الأيام السابقة غير مكتملة.", taskTitle: "📝 مهامك" },
 };
 
 // Uygulamaya gömülü cümleler: sunucudan (yönetim paneli → Bildirimler) cümle gelmezse kullanılır.
@@ -198,7 +195,7 @@ export const routineText = (config, vars, seed) => {
   return pickFrom(poolOf("routine", config?.messages, config?.messagesLang), vars, seed) || plain;
 };
 
-// Görev bildiriminin başlığı ve metni. n: bugünün tiklenmemişleri, eski: önceki günlerden kalanlar.
+// Görev bildiriminin başlığı ve metni. n: tamamlanmamış görev sayısı (görevler tarihsiz olduğu için eski artık verilmiyor).
 export const taskText = (config, { n, eski, ad }, seed) => {
   const s = STANDARD[langOf()];
   const vars = { n, eski, ad };

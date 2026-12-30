@@ -115,7 +115,7 @@ const More = ({ navigation }) => {
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={{ flex: 1, gap: 2 }}>
               <T w="medium" s={15.5}>{t("Görev hatırlatması")}</T>
-              <T s={12.5} c="text2" style={{ lineHeight: 18 }}>{t("Seçtiğin saatte o gün tiklenmemiş görevin varsa hatırlatır; geciken görevler de sayılır.")}</T>
+              <T s={12.5} c="text2" style={{ lineHeight: 18 }}>{t("Seçtiğin saatte tamamlanmamış görevin varsa hatırlatır.")}</T>
             </View>
             <Switch value={prefs.task} disabled={remBusy} trackColor={{ true: colors.primary }} accessibilityLabel={t("Görev hatırlatması")}
               onValueChange={(on) => savePrefs({ taskReminders: on }, on ? t("Görev hatırlatması açıldı.") : t("Görev hatırlatması kapatıldı."))} />

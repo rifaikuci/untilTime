@@ -58,6 +58,7 @@ html,body{height:100%;background:#050712;overflow:hidden;-webkit-tap-highlight-c
 body.zen .focus-card{padding-top:max(20px,env(safe-area-inset-top))}
 body:not(.mode-cd) :is(.cdz-body,.cdz-nav){display:none}
 body.mode-cd .focus-card>:is(.cycle-flow,.timer-wrap,.controls,.ctrl-caption,.quick-toggles){display:none}
+body.mode-rt .focus-card>:is(.cycle-flow,.ctrl-caption,.quick-toggles),body.mode-rt :is(.ctrl-side,.timer-label,.timer-sub,.timer-ring .progress){display:none}
 .cdz-nav[hidden]{display:none!important}
 .zen-upload .name{display:none}
 .zen-bar-main{line-height:1.4}.pill-toggle{line-height:1.3}

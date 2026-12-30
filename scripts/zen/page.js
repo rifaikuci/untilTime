@@ -17,7 +17,31 @@
     const minutes = (phase) => Number(app.settings[FIELD[phase]]);
     const left = () => (!st() || st().waiting ? 0 : Math.max(0, Math.round((st().endsAt - (st().pausedAt || Date.now())) / 1000)));
 
+    // ── Rutin kronometresi ── (web rutin-detay tam ekranı: yalnızca süre ve başlat/durdur; durum uygulamadan gelir)
+    let rt = null; // { id, color, active, startedAt, busy }
+    function renderRoutineClock() {
+        const s = rt.active ? Math.max(0, Math.floor((Date.now() - rt.startedAt) / 1000)) : 0;
+        $('timerTime').textContent = `${pad(Math.floor(s / 3600))}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+    }
+    function renderRoutine() {
+        $('focusCard').style.setProperty('--c', rt.color);
+        $('focusCard').classList.toggle('is-running', rt.active);
+        $('focusCard').classList.remove('is-paused');
+        $('btnMain').innerHTML = rt.busy ? '<span class="spinner"></span>' : `<i class="bi ${rt.active ? 'bi-stop-fill' : 'bi-play-fill'}"></i>`;
+        $('btnMain').setAttribute('aria-label', rt.active ? t('Durdur') : t('Başlat'));
+        $('btnMain').disabled = rt.busy;
+        renderRoutineClock();
+    }
+    function setRoutine(next) {
+        rt = next;
+        document.body.classList.toggle('mode-rt', !!rt);
+        $('focusCard').classList.toggle('rtz', !!rt);
+        if (rt) renderRoutine();
+        else if (app) render();
+    }
+
     function renderClock() {
+        if (rt) { renderRoutineClock(); return; }
         if (!app) return;
         const s = st();
         const phase = s?.phase || 'WORK';
@@ -29,6 +53,7 @@
     }
 
     function render() {
+        if (rt) { renderRoutine(); return; }
         const s = st();
         const phase = s?.phase || 'WORK';
         const waiting = !!s?.waiting;
@@ -84,7 +109,7 @@
     document.addEventListener('click', () => { $('soundPop').hidden = true; });
 
     $('btnTick').addEventListener('click', () => post('pref', { key: 'tick', value: !app.prefs.tick }));
-    $('btnMain').addEventListener('click', () => post('main'));
+    $('btnMain').addEventListener('click', () => post(rt ? 'routine' : 'main'));
     $('btnSkip').addEventListener('click', () => post('skip'));
     $('btnLeft').addEventListener('click', () => post(st() ? 'stop' : 'settings'));
 
@@ -135,6 +160,7 @@
         update(next) { app = next; render(); },
         setOpen(open) { silent = true; open ? window.UT.zen.open() : window.UT.zen.close(); silent = false; },
         setCountdown,
+        setRoutine,
         // preview: önizleme artık uygulamada çalınır (TickHost); sayfaya istek gelmez.
         diag() { post('diag', { scene: document.querySelector('.zen-scene')?.className, kids: document.querySelector('.zen-scene')?.childElementCount, fx: document.querySelectorAll('.zs-fx').length, photo: !!document.querySelector('.zs-photo.in, .zs-video.in') }); },
     };

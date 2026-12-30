@@ -10,6 +10,7 @@ import { post } from "../../util/api";
 import { MONTHS, WEEKDAYS, clock, duration, goal, isTruthy, isoDay } from "../../util/format";
 import { elapsed, routineStore, useRoutines } from "../../util/routineStore";
 import { t } from "../../util/i18n";
+import { zenStore } from "../zen/zenStore";
 import RoutineForm from "./Form";
 import { EmojiBox, PlayBtn, PriorityTag, colorOf, useTick } from "./shared";
 
@@ -96,6 +97,7 @@ const RoutineDetail = ({ navigation, route }) => {
     <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 }}>
       <IconBtn icon="arrow-left" label={t("Rutinlere dön")} onPress={() => navigation.goBack()} />
       <T w="displayMedium" s={18} style={{ flex: 1 }} numberOfLines={1}>{t("Rutinler")}</T>
+      {r ? <IconBtn icon="arrow-expand-all" label={t("Tam ekran")} onPress={() => zenStore.openRoutine(id)} /> : null}
       {r ? <IconBtn icon="pencil-outline" label={t("Rutini düzenle")} onPress={async () => setForm(await routineStore.full(id))} /> : null}
     </View>
   );

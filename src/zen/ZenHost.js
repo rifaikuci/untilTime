@@ -5,9 +5,11 @@ import { WebView } from "react-native-webview";
 import { useTheme } from "../../constants/ThemeContext";
 import { PHASES } from "../../util/pomodoroCore";
 import { pomodoroStore, usePomodoro } from "../../util/pomodoroStore";
+import { routineStore, useRoutines } from "../../util/routineStore";
 import { toast } from "../../util/toast";
 import { getLang, subscribeLang, t } from "../../util/i18n";
 import { confirmStop, toggleMain } from "../pomodoro/actions";
+import { colorOf } from "../routines/shared";
 import html from "./zenHtml";
 import { useZen, zenStore } from "./zenStore";
 
@@ -21,7 +23,11 @@ const js = (v) => JSON.stringify(v).replace(/[<\u2028\u2029]/g, (c) => `\\u${c.c
 const ZenHost = () => {
   const { accent, setForceDark } = useTheme();
   const { state, settings, prefs, busy } = usePomodoro();
-  const { open, countdown, routines } = useZen();
+  const { open, countdown, routineId, routines } = useZen();
+  const { routines: allRoutines, pending } = useRoutines();
+  const timer = routineId == null ? null : (allRoutines || []).find((r) => r.id === routineId);
+  const timerData = timer ? { id: timer.id, color: colorOf(timer), active: timer.active, startedAt: timer.startedAt, busy: pending.includes(timer.id) } : null;
+  const timerKey = js(timerData);
   const lang = useSyncExternalStore(subscribeLang, getLang);
   const ref = useRef(null);
   const [saved, setSaved] = useState(null);
@@ -43,6 +49,9 @@ const ZenHost = () => {
     run(`UTApp.update(${js({ state, settings, prefs, busy, sub, accent })})`);
   }, [ready, state, settings, prefs, busy, routines, accent, run]);
   useEffect(() => { if (ready) run(`UTApp.setCountdown(${js(countdown)})`); }, [ready, countdown, run]);
+  useEffect(() => { if (ready) run(`UTApp.setRoutine(${timerKey})`); }, [ready, timerKey, run]);
+  // Rutin silindiyse (başka cihazda) tam ekran kapanır.
+  useEffect(() => { if (routineId != null && allRoutines && !timer) zenStore.close(); }, [routineId, allRoutines, timer]);
   useEffect(() => { if (ready) run(`UTApp.setOpen(${open})`); }, [ready, open, run]);
   useEffect(() => {
     if (!open) return undefined;
@@ -58,6 +67,7 @@ const ZenHost = () => {
       case "close": zenStore.close(); break;
       case "step": DeviceEventEmitter.emit("countdownStep", m.dir); break;
       case "main": toggleMain(); break;
+      case "routine": if (routineId != null) routineStore.toggle(routineId); break;
       case "skip": pomodoroStore.skip(); break;
       case "stop": confirmStop(routines); break;
       case "settings": zenStore.close(); DeviceEventEmitter.emit("openPomodoroSettings"); break;

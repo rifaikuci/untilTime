@@ -20,6 +20,12 @@ import { t } from "./i18n";
 // local: true → henüz sunucuya yazılmadı (detay ve istatistik açılmaz, kilit ekranı bildirimi gösterilmez).
 let snap = { routines: null, error: null, pending: [] };
 let owner = null;
+// Sıralama: dragging = süren sürükleme; orderRev, yoldaki liste isteğinin sıradan eski olup olmadığını anlamak için.
+let dragging = false;
+let orderRev = 0;
+let savingOrder = false;
+let orderDirty = false;
+let reloadAfterOrder = false;
 const busyIds = new Set();
 const listeners = new Set();
 const emit = (patch) => { snap = { ...snap, ...patch }; listeners.forEach((fn) => fn()); };
@@ -55,12 +61,16 @@ const load = async () => {
   }
   const mine = ++seq;
   const forOwner = owner;
+  const rev = orderRev;
   try {
     if (await getPendingQueueCount()) await syncPendingData();
     // Gönderilmemiş değişiklik varken sunucu listesi eskidir: ekrandakinin üstüne yazılmaz.
     if (await getPendingQueueCount()) { if (!snap.routines) emit({ error: t("İnternet bağlantınızı kontrol edin.") }); return; }
     const list = await post("getRoutines");
     if (mine !== seq || forOwner !== getOwner() || busyIds.size) return;
+    // İstek yoldayken sıra değiştiyse liste eskidir: sıralama bitince yeniden alınır.
+    if (dragging || savingOrder) { reloadAfterOrder = true; return; }
+    if (rev !== orderRev) { load(); return; }
     if (!Array.isArray(list)) throw new Error(list?.message || t("Rutinler yüklenemedi"));
     const routines = list.map(normalize);
     store(routines);
@@ -83,9 +93,44 @@ const guarded = async (id, fn) => {
 const ok = (res, fallback) => { if (!res?.success) throw new Error(res?.message || res?.error || fallback); return res; };
 const said = (res, text) => toast(res.queued ? t("Bağlantı gelince kaydedilecek.") : text, res.queued ? "info" : "ok");
 
+const sortBy = (ids) => {
+  // Listede olmayan (yeni) rutin başta kalır: indexOf -1 döner.
+  store([...(snap.routines || [])].sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)));
+};
+const afterOrder = () => { if (reloadAfterOrder && !dragging && !savingOrder) { reloadAfterOrder = false; load(); } };
+
 export const routineStore = {
   load,
   find,
+  setSorting: (on) => { dragging = on; afterOrder(); },
+  // ids: rutinlerin yeni sırası. Önce ekranda; aynı anda tek kayıt gider, bu sırada sıra yine değişirse son hali ardından gönderilir.
+  reorder: async (ids) => {
+    const before = (snap.routines || []).map((r) => r.id);
+    if (!before.length || ids.join() === before.join()) return;
+    sortBy(ids);
+    orderRev += 1;
+    orderDirty = true;
+    if (savingOrder) return;
+    savingOrder = true;
+    const forOwner = owner;
+    let saved = before;
+    try {
+      while (orderDirty && forOwner === owner) {
+        orderDirty = false;
+        const routineIds = snap.routines.map((r) => r.id);
+        const res = ok(await send("reorderRoutines", { routineIds }), t("Sıralama kaydedilemedi."));
+        saved = routineIds;
+        if (res.queued && !orderDirty) toast(t("Bağlantı gelince kaydedilecek."), "info");
+      }
+    } catch (error) {
+      if (forOwner === owner) sortBy(saved);
+      toast(error.message, "err");
+    }
+    orderDirty = false;
+    savingOrder = false;
+    orderRev += 1;
+    afterOrder();
+  },
   toggle: async (id) => {
     const r = find(id);
     if (!r) return;
@@ -136,7 +181,7 @@ export const routineStore = {
     if (savedId) routineNotif.set(savedId, notify);
     const local = { ...payload, isMainPage: !!payload.isMainPage };
     if (id) patch(id, local);
-    else if (res.queued) store([...(snap.routines || []), { ...normalize({ ...local, id: ref }), local: true }]);
+    else if (res.queued) store([{ ...normalize({ ...local, id: ref }), local: true }, ...(snap.routines || [])]); // sunucu da yeni rutini başa koyar
     said(res, id ? t("Rutin güncellendi.") : t("Rutin oluşturuldu. 🎉"));
     load();
   },

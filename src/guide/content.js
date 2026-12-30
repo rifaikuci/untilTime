@@ -81,14 +81,14 @@ export const SECTIONS = [
   },
   {
     id: "tasks", icon: "clipboard-check-outline", title: "Görevler",
-    lead: "Günün yapılacakları. Yaz, bitirdikçe işaretle.",
+    lead: "Aklındakini yaz, bitirdikçe işaretle.",
     steps: [
       "Kutuya görevi yaz ve ekle.",
-      "Bitirdiğin görevin yuvarlağına dokun; ilerleme çubuğu dolar.",
-      "Dünden kalanlar **Gecikenler**’de görünür; **Hepsini bugüne taşı** ile tek dokunuşta aktar.",
-      "Üstteki oklarla ya da haftalık şeritle başka bir güne geç, **yarını önceden planla**.",
+      "Bitirdiğin görevin yuvarlağına dokun; **Tamamlananlar**’a geçer.",
+      "Bitirmediğin görevler listende kalır; tarih seçmen ya da taşıman gerekmez.",
+      "Yanlışlıkla işaretlersen **Tamamlananlar**’ı açıp işareti kaldır.",
     ],
-    tips: ["Görevin adına dokunarak düzenleyebilir, başka güne taşıyabilir ya da silebilirsin."],
+    tips: ["Görevin adına dokunarak düzenleyebilir ya da silebilirsin.", "Belirli bir günü olan işler için **Geri sayım**’ı kullan."],
     go: ["Tasks", "Görevlere git"],
   },
   {

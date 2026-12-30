@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AppState, FlatList, Pressable, RefreshControl, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
-import { Btn, Icon, T, TopBar } from "../../components/ui";
+import { Btn, Icon, IconBtn, T, TopBar } from "../../components/ui";
 import { Empty, Input, MenuItem, Segmented, Sheet, Tag, alpha, badgeIcon } from "../../components/ui/extra";
 import { useTheme } from "../../constants/ThemeContext";
 import { useAuth } from "../../constants/AuthContext";
@@ -10,6 +10,7 @@ import { clock, duration, goal } from "../../util/format";
 import { elapsed, routineStore, useRoutines } from "../../util/routineStore";
 import { getLang, t } from "../../util/i18n";
 import RoutineForm from "./Form";
+import RoutineSort from "./Sort";
 import { EmojiBox, PlayBtn, PriorityTag, colorOf, confirmDelete, useTick } from "./shared";
 
 const Card = React.memo(({ r, busy, onOpen, onMenu }) => {
@@ -63,6 +64,7 @@ const Routines = ({ navigation }) => {
   const [form, setForm] = useState(undefined);
   const [menu, setMenu] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [sorting, setSorting] = useState(false);
 
   useFocusEffect(useCallback(() => { routineStore.load(); }, [user?.id]));
   useEffect(() => {
@@ -85,6 +87,7 @@ const Routines = ({ navigation }) => {
           <T w="displaySemibold" s={28}>{t("Rutinlerim")}</T>
           <T c="text2" s={13.5}>{routines?.length ? t("{n} rutin", { n: routines.length }) + (running ? ` · ${t("{n} tanesi şu an çalışıyor", { n: running })}` : "") : t("Her gün biraz daha ileri. Kronometreyi başlat, gerisini untilTime halletsin.")}</T>
         </View>
+        {routines?.length > 1 ? <IconBtn icon="sort" size={48} label={t("Rutinleri sırala")} onPress={() => setSorting(true)} /> : null}
         <Pressable onPress={() => setForm(null)} accessibilityRole="button" accessibilityLabel={t("Yeni Rutin")} style={({ pressed }) => ({ width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primary, alignItems: "center", justifyContent: "center", opacity: pressed ? 0.85 : 1 })}><Icon name="plus" size={26} color="#fff" /></Pressable>
       </View>
       {routines?.length ? <><Input value={query} onChangeText={setQuery} placeholder={t("Rutin ara…")} accessibilityLabel={t("Rutin ara…")} clearButtonMode="while-editing" style={{ backgroundColor: colors.surface }} /><Segmented value={filter} onChange={setFilter} items={[["all", t("Tümü")], ["main", t("Ana sayfa")], ["active", t("Çalışan")]]} /></> : null}
@@ -95,6 +98,15 @@ const Routines = ({ navigation }) => {
       : <View style={{ gap: 14 }}>{[0, 1, 2].map((i) => <View key={i} style={{ height: 190, borderRadius: 24, backgroundColor: colors.surface2 }} />)}</View>
     : routines.length ? <Empty art="🔍" title={t("Sonuç yok")} text={t("Bu filtreyle eşleşen rutin bulunamadı.")} />
       : <Empty art="🌱" title={t("İlk rutinini oluştur")} text={t("Kitap okumak, spor, dil çalışması… Takip etmek istediğin her şey bir rutin olabilir.")}><Btn label={t("Rutin oluştur")} onPress={() => setForm(null)} /></Empty>;
+
+  if (sorting && routines?.length > 1) {
+    return (
+      <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>
+        <TopBar />
+        <RoutineSort routines={routines} onDone={() => setSorting(false)} />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView edges={["top"]} style={{ flex: 1, backgroundColor: colors.bg }}>

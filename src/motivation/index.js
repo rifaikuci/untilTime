@@ -52,7 +52,7 @@ const Motivation = ({ navigation }) => {
           <View style={{ alignItems: "center", gap: 12, paddingVertical: 12 }}>
             <View style={{ width: 64, height: 64, borderRadius: 22, alignItems: "center", justifyContent: "center", backgroundColor: alpha(colors.primary, 0.12) }}><Icon name="lock-outline" size={30} color={colors.primary} /></View>
             <T w="displaySemibold" s={19} style={{ textAlign: "center" }}>{t("Önce giriş yapmalısın")}</T>
-            <T s={14} c="text2" style={{ textAlign: "center", lineHeight: 20 }}>{t("Giriş yapınca her gün sana özel, adınla yazılmış yeni bir motivasyon sözü seni bekler.")}</T>
+            <T s={14} c="text2" style={{ textAlign: "center", lineHeight: 20 }}>{t("Giriş yapınca her gün sana özel yeni bir motivasyon sözü seni bekler.")}</T>
             <Btn label={t("Giriş yap")} onPress={() => navigation.navigate("AuthEntry")} style={{ alignSelf: "stretch", marginTop: 4 }} />
           </View>
         </Card>
